@@ -2,32 +2,41 @@
 
 Base inicial do Faruvo, construída com Next.js, React e TypeScript.
 
-## Desenvolvimento
+## Desenvolvimento local
+
+1. Copie `.env.example` para `.env.local`.
+2. Preencha `OPEN_ROUTER_TOKEN` com sua chave da OpenRouter.
+3. Execute:
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Live Activity
+A chave é usada somente na rota de servidor `/api/chat`; nunca coloque esse segredo em variáveis `NEXT_PUBLIC_*` ou no código do navegador.
 
-O módulo `src/types/activity.ts` define o contrato dos eventos de atividade. O componente `LiveActivity` apresenta eventos recebidos em tempo real, e `src/lib/activity-stream.ts` contém o cliente SSE preparado para receber eventos de uma tarefa.
+## Roteamento de modelos
 
-Formato esperado de cada mensagem SSE:
+O backend classifica a solicitação usando as últimas mensagens do usuário:
 
-```json
-{
-  "taskId": "task_123",
-  "event": {
-    "id": "event_123",
-    "type": "editing",
-    "message": "Modificando arquivo",
-    "detail": "Atualizando o componente de navegação.",
-    "target": "src/components/Header.tsx",
-    "status": "running",
-    "timestamp": 1793380800000
-  }
-}
-```
+- **Escrita e perguntas comuns:** OpenRouter Auto Router (`openrouter/auto`), que escolhe um modelo de acordo com a tarefa.
+- **Programação:** consulta o catálogo da OpenRouter na categoria `programming`, ordenado por atividade semanal; o resultado técnico é enviado ao Auto Router para a resposta final.
+- **Raciocínio:** consulta o catálogo ordenado pelo índice de inteligência; a análise é enviada ao Auto Router para a resposta final.
 
-A página inicial contém uma demonstração local da interface. Ela não representa execução real de um agente: a integração com o backend, ferramentas e modelos será feita na próxima etapa.
+O catálogo é armazenado em cache por cinco minutos. Se a consulta ao catálogo falhar, o backend usa `openrouter/auto` como fallback.
+
+## Live Activity e streaming
+
+A rota `POST /api/chat` usa Server-Sent Events para enviar:
+- eventos de atividade (classificação, etapa especializada e resposta final);
+- fragmentos de texto da resposta final;
+- conclusão ou erro da tarefa.
+
+O contrato dos eventos está em `src/types/activity.ts` e `src/types/chat.ts`. O componente `LiveActivity` apresenta as atividades recebidas no chat.
+
+As atividades representam etapas reais da execução do backend. O raciocínio interno privado dos modelos não é exposto.
+
+## Variáveis de ambiente
+
+- `OPEN_ROUTER_TOKEN` — obrigatória; chave API da OpenRouter.
+- `NEXT_PUBLIC_APP_URL` — opcional; URL pública enviada no cabeçalho de identificação da OpenRouter.

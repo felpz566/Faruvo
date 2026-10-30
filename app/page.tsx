@@ -134,7 +134,7 @@ export default function Home() {
                     )}
                   </div>
                 </div>
-                <button className="send-button" onClick={runPreview} disabled={running} aria-label="Enviar mensagem">
+                <button className="send-button" disabled={!prompt.trim() || running} title="O envio real será conectado ao backend do Faruvo" aria-label="Enviar mensagem">
                   {running ? <span className="send-loader" /> : <ArrowUp size={18} />}
                 </button>
               </div>

@@ -44,14 +44,14 @@ async function getCatalogModel(
     params.set("sort", "most-popular");
   }
 
-  const response = await fetch(\`\${OPENROUTER_BASE_URL}/models?\${params.toString()}\`, {
-    headers: { Authorization: \`Bearer \${token}\` },
+  const response = await fetch(`${OPENROUTER_BASE_URL}/models?${params.toString()}`, {
+    headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
 
   if (!response.ok) {
-    throw new Error(\`OpenRouter model catalog returned \${response.status}\`);
+    throw new Error(`OpenRouter model catalog returned ${response.status}`);
   }
 
   const payload = (await response.json()) as ModelListResponse;

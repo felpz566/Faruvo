@@ -13,7 +13,7 @@ export function classifyTask(text: string): TaskKind {
   const normalized = text.toLocaleLowerCase("pt-BR");
 
   const programmingSignals =
-    /\b(c[oó]digo|programa[cç][aã]o|programar|programador|bug|debug|refator|fun[cç][aã]o|classe|typescript|javascript|python|java|kotlin|luau|lua|roblox|react|next\.js|html|css|sql|api|backend|frontend|terminal|npm|gradle|apk|\.tsx?|\.jsx?|\.py|\.lua)\b/.test(normalized);
+    /\\b(c[oó]digo|programa[cç][aã]o|programar|programador|desenvolver|desenvolvimento|site|website|aplicativo|aplica[cç][aã]o|software|sistema|app|bug|debug|refator|fun[cç][aã]o|classe|typescript|javascript|python|java|kotlin|luau|lua|roblox|react|next\\.js|html|css|sql|api|backend|frontend|terminal|npm|gradle|apk|\\.tsx?|\\.jsx?|\\.py|\\.lua)\\b/.test(normalized);
 
   if (programmingSignals) return "programming";
 

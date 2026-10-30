@@ -13,7 +13,8 @@ export function classifyTask(text: string): TaskKind {
   const normalized = text.toLocaleLowerCase("pt-BR");
 
   const programmingSignals =
-    /\\b(c[oó]digo|programa[cç][aã]o|programar|programador|desenvolver|desenvolvimento|site|website|aplicativo|aplica[cç][aã]o|software|sistema|app|bug|debug|refator|fun[cç][aã]o|classe|typescript|javascript|python|java|kotlin|luau|lua|roblox|react|next\\.js|html|css|sql|api|backend|frontend|terminal|npm|gradle|apk|\\.tsx?|\\.jsx?|\\.py|\\.lua)\\b/.test(normalized);
+    /\b(c[oó]digo|programa[cç][aã]o|programar|programador|desenvolver|desenvolvimento|site|website|aplicativo|aplica[cç][aã]o|software|app|bug|debug|refator|fun[cç][aã]o|classe|typescript|javascript|python|java|kotlin|luau|lua|roblox|react|next\.js|html|css|sql|api|backend|frontend|terminal|npm|gradle|apk|\.tsx?|\.jsx?|\.py|\.lua)\b/.test(normalized) ||
+    /\bsistema\s+(de|para)\s+(login|pagamento|gest[aã]o|estoque|usu[aá]rio|autentica[cç][aã]o)\b/.test(normalized);
 
   if (programmingSignals) return "programming";
 
@@ -41,14 +42,14 @@ async function getCatalogModel(
     params.set("sort", "most-popular");
   }
 
-  const response = await fetch(`${OPENROUTER_BASE_URL}/models?${params.toString()}`, {
-    headers: { Authorization: `Bearer ${token}` },
+  const response = await fetch(\`\${OPENROUTER_BASE_URL}/models?\${params.toString()}\`, {
+    headers: { Authorization: \`Bearer \${token}\` },
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
 
   if (!response.ok) {
-    throw new Error(`OpenRouter model catalog returned ${response.status}`);
+    throw new Error(\`OpenRouter model catalog returned \${response.status}\`);
   }
 
   const payload = (await response.json()) as ModelListResponse;

@@ -162,7 +162,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           }
           writing("completed", "Resposta final concluída.");
         } else {
-          const writing = activity("thinking", "Preparando sua resposta", "Consultando o modelo de escrita.");
+          const writing = activity("thinking", "Consultando o modelo de escrita", "O OpenRouter está selecionando um modelo adequado para uma resposta clara e natural.");
           try {
             await streamOpenRouterCompletion({
               token,

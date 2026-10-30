@@ -104,8 +104,10 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         const lowerRequest = latestUserMessage.content.toLocaleLowerCase("pt-BR");
         const creationRequest = /\b(crie|cria|criar|faça|faca|faz|fazer|desenvolva|desenvolver|monte|monta|montar|gere|gera|gerar|construa|construir|quero|preciso)\b/.test(lowerRequest) &&
           /\b(site|website|landing page|quiz|question[aá]rio|aplicativo|aplica[cç][aã]o|sistema|jogo|bot|autom[aá]tiza[cç][aã]o|api|dashboard|extens[aã]o|plugin|documento|relat[oó]rio|apresenta[cç][aã]o|slides|planilha|prot[oó]tipo|ferramenta)\b/.test(lowerRequest);
-        const advancedProgramming = taskKind === "programming" &&
-          /\b(avançad[oa]s?|complex[oa]s?|arquitetura|escala|escal[aá]vel|otimiza[cç][aã]o|performance|concorr[eê]ncia|distribu[ií]d[oa]s?|seguran[cç]a|refatora[cç][aã]o|migrar|migra[cç][aã]o|sistema completo|do zero)\b/.test(lowerRequest);
+        const advancedProgramming = taskKind === "programming" && (
+          lowerRequest.length > 1400 ||
+          /\b(avançad[oa]s?|complex[oa]s?|arquitetura|escala|escal[aá]vel|otimiza[cç][aã]o|performance|concorr[eê]ncia|distribu[ií]d[oa]s?|seguran[cç]a|refatora[cç][aã]o|migrar|migra[cç][aã]o|sistema completo|do zero|debug|depurar|otimizar)\b/.test(lowerRequest)
+        );
         const showThinking = taskKind === "reasoning" || advancedProgramming;
         send({ type: "task", taskKind, taskId });
 

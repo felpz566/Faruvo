@@ -97,14 +97,10 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
       };
 
       try {
-        const recentUserContext = messages
-          .filter((message) => message.role === "user")
-          .slice(-3)
-          .map((message) => message.content)
-          .join("\n");
-        if (!recentUserContext) throw new Error("Envie uma mensagem para começar.");
+        const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
+        if (!latestUserMessage) throw new Error("Envie uma mensagem para começar.");
 
-        const taskKind = classifyTask(recentUserContext);
+        const taskKind = classifyTask(latestUserMessage.content);
         send({ type: "task", taskKind, taskId });
 
         const classify = activity("thinking", "Analisando sua solicitação", "Identificando o tipo de tarefa e selecionando a melhor rota.");

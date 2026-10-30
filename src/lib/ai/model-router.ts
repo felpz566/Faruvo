@@ -37,7 +37,7 @@ async function getCatalogModel(
   const params = new URLSearchParams();
   if (task === "programming") {
     params.set("category", "programming");
-    params.set("sort", "top-weekly");
+    params.set("sort", "intelligence-high-to-low");
   } else if (task === "reasoning") {
     params.set("sort", "intelligence-high-to-low");
   } else {

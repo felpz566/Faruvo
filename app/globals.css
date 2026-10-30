@@ -165,3 +165,35 @@ h4.md-heading, h5.md-heading, h6.md-heading { font-size: 14px; }
 .md-table th, .md-table td { min-width: 95px; padding: 9px 11px; border-bottom: 1px solid #303638; text-align: left; vertical-align: top; }
 .md-table th { background: #202526; color: #edf1ef; font-weight: 650; }
 .md-table tr:last-child td { border-bottom: 0; }
+
+
+@media (max-width: 700px) {
+  .sidebar { display: none; }
+  .sidebar.sidebar-mobile-open {
+    display: flex !important;
+    position: fixed;
+    z-index: 31;
+    inset: 0 auto 0 0;
+    width: min(290px, calc(100vw - 54px));
+    height: 100dvh;
+    overflow-y: auto;
+    box-shadow: 18px 0 45px rgba(0,0,0,.4);
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgba(0,0,0,.58);
+  }
+  .sidebar-close { display: grid; margin-left: auto; }
+  .sidebar-collapsed { display: none; }
+  .topbar { justify-content: flex-start; gap: 10px; }
+  .menu-toggle { margin-left: -5px; }
+  .model-button { margin-left: 0; margin-right: auto; }
+  .topbar > .icon-button:last-child { margin-left: auto; }
+}

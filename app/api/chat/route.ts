@@ -102,7 +102,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
 
         const taskKind = classifyTask(latestUserMessage.content);
         const lowerRequest = latestUserMessage.content.toLocaleLowerCase("pt-BR");
-        const creationRequest = /\b(crie|criar|faça|faca|fazer|desenvolva|desenvolver|monte|montar|gere|gerar|construa|construir|quero)\b/.test(lowerRequest) &&
+        const creationRequest = /\b(crie|cria|criar|faça|faca|faz|fazer|desenvolva|desenvolver|monte|monta|montar|gere|gera|gerar|construa|construir|quero|preciso)\b/.test(lowerRequest) &&
           /\b(site|website|landing page|quiz|question[aá]rio|aplicativo|aplica[cç][aã]o|sistema|jogo|bot|autom[aá]tiza[cç][aã]o|api)\b/.test(lowerRequest);
         const advancedProgramming = taskKind === "programming" &&
           /\b(avançad[oa]s?|complex[oa]s?|arquitetura|escala|escal[aá]vel|otimiza[cç][aã]o|performance|concorr[eê]ncia|distribu[ií]d[oa]s?|seguran[cç]a|refatora[cç][aã]o|migrar|migra[cç][aã]o|sistema completo|do zero)\b/.test(lowerRequest);
@@ -116,22 +116,30 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         classify("completed", "Análise inicial concluída.");
 
         if (creationRequest) {
-          const form = await generateClarificationForm({
-            token,
-            model,
-            request: latestUserMessage.content,
-            signal: request.signal,
-          });
-          if (form) {
-            send({ type: "form", form, taskId });
-            send({ type: "done", taskId });
-            return;
+          try {
+            const form = await generateClarificationForm({
+              token,
+              model,
+              request: latestUserMessage.content,
+              signal: request.signal,
+            });
+            if (form) {
+              send({ type: "form", form, taskId });
+              send({ type: "done", taskId });
+              return;
+            }
+          } catch (formError) {
+            if (request.signal.aborted) throw formError;
+            // If form generation is unavailable, continue with a direct answer.
           }
         }
 
         const history = toModelMessages(messages);
         let finalMessages = history;
         let finalSystem = systemPrompt(taskKind);
+        if (/\bquiz\b/i.test(latestUserMessage.content) && !/\b\d+\s+perguntas?\b/i.test(latestUserMessage.content)) {
+          finalSystem += "\\nAo criar um quiz sem quantidade especificada, gere exatamente 4 perguntas.";
+        }
 
         if (taskKind === "programming" || taskKind === "reasoning") {
           const stageName = taskKind === "programming" ? "Consultando o modelo de programação" : "Consultando o modelo de raciocínio";

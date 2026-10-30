@@ -197,3 +197,13 @@ h4.md-heading, h5.md-heading, h6.md-heading { font-size: 14px; }
   .model-button { margin-left: 0; margin-right: auto; }
   .topbar > .icon-button:last-child { margin-left: auto; }
 }
+
+
+/* Sugestões iniciais selecionáveis */
+.starter-ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; max-width: 620px; margin: 24px auto 0; }
+.starter-ideas button { padding: 9px 13px; border: 1px solid #343a3b; border-radius: 999px; background: #191d1e; color: #c2c9c6; font-size: 11px; line-height: 1.4; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+.starter-ideas button:hover { background: #242a29; border-color: #56645e; color: #f2f5f3; }
+@media (max-width: 700px) {
+  .starter-ideas { gap: 8px; margin-top: 20px; }
+  .starter-ideas button { max-width: 100%; text-align: left; }
+}

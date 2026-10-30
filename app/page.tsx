@@ -19,9 +19,10 @@ import {
   X,
 } from "lucide-react";
 import { LiveActivity } from "@/components/live-activity";
+import { ClarificationFormCard } from "@/components/clarification-form-card";
 import { MarkdownContent } from "@/components/markdown-content";
 import type { ActivityEvent } from "@/types/activity";
-import type { ChatMessage, ChatStreamEvent } from "@/types/chat";
+import type { ChatMessage, ChatStreamEvent, ClarificationForm } from "@/types/chat";
 
 const starterIdeas = ["Explique um assunto de forma simples", "Ajude-me com um código", "Crie ideias para um projeto", "Resuma um texto"];
 
@@ -40,6 +41,7 @@ export default function Home() {
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
+  const [pendingForm, setPendingForm] = useState<ClarificationForm | null>(null);
   const [showTools, setShowTools] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -57,6 +59,12 @@ export default function Home() {
     event?.preventDefault();
     const text = prompt.trim();
     if (!text || running) return;
+    await sendMessageText(text);
+  }
+
+  async function sendMessageText(text: string) {
+    if (!text.trim() || running) return;
+    setPendingForm(null);
 
     const userMessage = createMessage("user", text);
     const assistantMessage = createMessage("assistant", "");
@@ -100,7 +108,9 @@ export default function Home() {
           return;
         }
 
-        if (payload.type === "activity" && payload.event) {
+        if (payload.type === "form" && payload.form) {
+          setPendingForm(payload.form);
+        } else if (payload.type === "activity" && payload.event) {
           updateActivity(payload.event);
         } else if (payload.type === "token" && payload.token) {
           setMessages((current) => current.map((message) =>
@@ -223,6 +233,32 @@ export default function Home() {
                 </article>
               ))}
             </div>
+          )}
+
+          {pendingForm && (
+            <ClarificationFormCard
+              form={pendingForm}
+              disabled={running}
+              onSubmit={(answers) => {
+                const answerLines = Object.entries(answers)
+                  .filter(([, value]) => value.trim())
+                  .map(([question, value]) => `- ${question}: ${value}`);
+                const consolidatedPrompt = [
+                  "Continue a solicitação abaixo usando as respostas que forneci.",
+                  "Transforme estas informações em um briefing completo e execute o pedido. Não faça novamente as mesmas perguntas.",
+                  "",
+                  "SOLICITAÇÃO ORIGINAL:",
+                  pendingForm.originalRequest,
+                  "",
+                  "MINHAS RESPOSTAS:",
+                  ...answerLines,
+                  "",
+                  "Agora entregue o resultado solicitado.",
+                ].join("\\n");
+                setPendingForm(null);
+                void sendMessageText(consolidatedPrompt);
+              }}
+            />
           )}
 
           {events.length > 0 && (

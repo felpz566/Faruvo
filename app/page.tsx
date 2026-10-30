@@ -155,9 +155,8 @@ export default function Home() {
     <main className="app-shell">
       {sidebarOpen && <button className="sidebar-backdrop" aria-label="Fechar menu" onClick={() => setSidebarOpen(false)} />}\n      <aside className={`sidebar${sidebarOpen ? " sidebar-mobile-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
         <div className="brand-row">
-          <div className="brand-mark">f</div>
           <span>Faruvo</span>
-          <button className="icon-button sidebar-toggle" aria-label="Mais opções"><MoreHorizontal size={19} /></button>
+          <button className="icon-button sidebar-close" aria-label="Fechar menu" onClick={() => setSidebarOpen(false)}><X size={19} /></button>
         </div>
 
         <button className="new-chat" onClick={() => { setMessages([]); setEvents([]); setError(""); }}>
@@ -193,7 +192,7 @@ export default function Home() {
 
       <section className="chat-area">
         <header className="topbar">
-          <div className="mobile-brand"><span className="brand-mark">f</span> Faruvo</div>
+          <button className="icon-button menu-toggle" aria-label="Abrir menu" onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setSidebarOpen(true); else setSidebarCollapsed((value) => !value); }}><Menu size={20} /></button>
           <button className="model-button">Faruvo <ChevronDown size={15} /></button>
           <button className="icon-button" aria-label="Mais opções"><MoreHorizontal size={20} /></button>
         </header>

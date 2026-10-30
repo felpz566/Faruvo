@@ -29,6 +29,8 @@ async function getCatalogModel(
   token: string,
   task: TaskKind,
 ): Promise<string> {
+  if (task === "writing") return FALLBACK_MODEL;
+
   const cached = modelCache.get(task);
   if (cached && cached.expiresAt > Date.now()) return cached.model;
 

@@ -101,7 +101,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           .filter((message) => message.role === "user")
           .slice(-3)
           .map((message) => message.content)
-          .join("\\n");
+          .join("\n");
         if (!recentUserContext) throw new Error("Envie uma mensagem para começar.");
 
         const taskKind = classifyTask(recentUserContext);

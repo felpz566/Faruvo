@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { FormEvent, KeyboardEvent, useState } from "react";
 import {
   ArrowUp,
-  Check,
   ChevronDown,
   Code2,
   FileText,
@@ -15,44 +14,137 @@ import {
   Search,
   Settings,
   Sparkles,
+  Square,
+  X,
 } from "lucide-react";
 import { LiveActivity } from "@/components/live-activity";
 import type { ActivityEvent } from "@/types/activity";
+import type { ChatMessage, ChatStreamEvent } from "@/types/chat";
 
-const initialChats = [
-  "Ideias para meu aplicativo",
-  "Comparação de tecnologias",
-  "Planejamento do projeto",
-];
+function createMessage(role: ChatMessage["role"], content: string): ChatMessage {
+  return {
+    id: crypto.randomUUID(),
+    role,
+    content,
+    createdAt: Date.now(),
+  };
+}
 
 export default function Home() {
   const [prompt, setPrompt] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [running, setRunning] = useState(false);
+  const [error, setError] = useState("");
   const [showTools, setShowTools] = useState(false);
+  const [controller, setController] = useState<AbortController | null>(null);
 
-  async function runPreview() {
-    if (running) return;
-    setRunning(true);
+  function updateActivity(event: ActivityEvent) {
+    setEvents((current) => {
+      const existing = current.findIndex((item) => item.id === event.id);
+      if (existing === -1) return [...current, event];
+      return current.map((item) => item.id === event.id ? event : item);
+    });
+  }
+
+  async function sendMessage(event?: FormEvent) {
+    event?.preventDefault();
+    const text = prompt.trim();
+    if (!text || running) return;
+
+    const userMessage = createMessage("user", text);
+    const assistantMessage = createMessage("assistant", "");
+    const nextMessages = [...messages, userMessage];
+
+    setMessages([...nextMessages, assistantMessage]);
+    setPrompt("");
     setEvents([]);
+    setError("");
+    setRunning(true);
 
-    const steps: Omit<ActivityEvent, "id" | "timestamp">[] = [
-      { type: "searching", message: "Pesquisando na web", detail: "Consultando fontes relevantes e documentação oficial.", status: "running" },
-      { type: "reading", message: "Analisando informações", detail: "Lendo e comparando os materiais encontrados.", status: "running" },
-      { type: "generating", message: "Preparando a resposta", detail: "Organizando os resultados para apresentar uma resposta clara.", status: "running" },
-      { type: "completed", message: "Pesquisa concluída", detail: "Todas as etapas da demonstração foram finalizadas.", status: "completed" },
-    ];
+    const abortController = new AbortController();
+    setController(abortController);
 
-    for (let index = 0; index < steps.length; index++) {
-      await new Promise((resolve) => setTimeout(resolve, 1150));
-      const step = steps[index];
-      setEvents((current) => [
-        ...current.map((event) => event.status === "running" ? { ...event, status: "completed" as const } : event),
-        { ...step, id: `preview-${index}`, timestamp: Date.now() },
-      ]);
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: nextMessages }),
+        signal: abortController.signal,
+      });
+
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(payload.error || "Não foi possível iniciar a conversa.");
+      }
+      if (!response.body) throw new Error("O servidor não retornou um fluxo de resposta.");
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      const processFrame = (frame: string) => {
+        const dataLine = frame.split("\n").find((line) => line.startsWith("data:"));
+        if (!dataLine) return;
+
+        let payload: ChatStreamEvent;
+        try {
+          payload = JSON.parse(dataLine.slice(5).trim()) as ChatStreamEvent;
+        } catch {
+          return;
+        }
+
+        if (payload.type === "activity" && payload.event) {
+          updateActivity(payload.event);
+        } else if (payload.type === "token" && payload.token) {
+          setMessages((current) => current.map((message) =>
+            message.id === assistantMessage.id
+              ? { ...message, content: message.content + payload.token }
+              : message
+          ));
+        } else if (payload.type === "error") {
+          throw new Error(payload.message || "Ocorreu um erro ao gerar a resposta.");
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const frames = buffer.split("\n\n");
+        buffer = frames.pop() ?? "";
+        for (const frame of frames) processFrame(frame);
+      }
+      if (buffer.trim()) processFrame(buffer);
+
+      setMessages((current) => current.filter((message) =>
+        message.id !== assistantMessage.id || message.content.length > 0
+      ));
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Não foi possível concluir a solicitação.";
+      if (message !== "The user aborted a request.") {
+        setError(message);
+        setMessages((current) => current.filter((item) =>
+          item.id !== assistantMessage.id || item.content.length > 0
+        ));
+      }
+    } finally {
+      setRunning(false);
+      setController(null);
     }
+  }
 
+  function stopGeneration() {
+    controller?.abort();
     setRunning(false);
+    setController(null);
+  }
+
+  function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      void sendMessage();
+    }
   }
 
   return (
@@ -61,10 +153,12 @@ export default function Home() {
         <div className="brand-row">
           <div className="brand-mark">f</div>
           <span>Faruvo</span>
-          <button className="icon-button sidebar-toggle" aria-label="Recolher menu"><MoreHorizontal size={19} /></button>
+          <button className="icon-button sidebar-toggle" aria-label="Mais opções"><MoreHorizontal size={19} /></button>
         </div>
 
-        <button className="new-chat"><Plus size={17} /> Nova conversa</button>
+        <button className="new-chat" onClick={() => { setMessages([]); setEvents([]); setError(""); }}>
+          <Plus size={17} /> Nova conversa
+        </button>
 
         <nav className="main-nav" aria-label="Navegação principal">
           <a className="nav-link active" href="#"><MessageSquare size={17} /> Chat</a>
@@ -75,15 +169,19 @@ export default function Home() {
 
         <div className="recent-section">
           <span className="section-label">Recentes</span>
-          {initialChats.map((chat) => (
-            <button className="recent-chat" key={chat} title={chat}>{chat}</button>
-          ))}
+          {messages.length > 0 ? (
+            <button className="recent-chat" title={messages.find((message) => message.role === "user")?.content}>
+              {messages.find((message) => message.role === "user")?.content}
+            </button>
+          ) : (
+            <p className="empty-recent">Suas conversas aparecerão aqui.</p>
+          )}
         </div>
 
         <div className="sidebar-bottom">
           <button className="profile-button">
-            <div className="avatar">F</div>
-            <span className="profile-copy"><strong>Meu perfil</strong><small>Plano gratuito</small></span>
+            <div className="avatar">?</div>
+            <span className="profile-copy"><strong>Meu perfil</strong><small>Configurações da conta</small></span>
             <Settings size={18} />
           </button>
         </div>
@@ -97,52 +195,82 @@ export default function Home() {
         </header>
 
         <div className="conversation">
-          <div className="welcome-block">
-            <div className="welcome-symbol"><Sparkles size={22} /></div>
-            <h1>Em que posso ajudar?</h1>
-            <p>Pesquise, desenvolva ideias e transforme arquivos em novos projetos.</p>
-          </div>
+          {messages.length === 0 ? (
+            <div className="welcome-block">
+              <div className="welcome-symbol"><Sparkles size={22} /></div>
+              <h1>Em que posso ajudar?</h1>
+              <p>Pesquise, desenvolva ideias e transforme arquivos em novos projetos.</p>
+            </div>
+          ) : (
+            <div className="message-list">
+              {messages.map((message) => (
+                <article className={`chat-message ${message.role}`} key={message.id}>
+                  {message.role === "assistant" && <div className="message-brand">f</div>}
+                  <div className="message-body">
+                    {message.content ? (
+                      <div className="message-content">{message.content}</div>
+                    ) : running && message.role === "assistant" ? (
+                      <span className="response-placeholder">Preparando resposta...</span>
+                    ) : null}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
 
           {events.length > 0 && (
             <div className="activity-wrap">
               <LiveActivity events={events} />
-              <p className="demo-note">Demonstração visual de atividades. A execução real será conectada ao agente e às ferramentas do Faruvo.</p>
+            </div>
+          )}
+
+          {error && (
+            <div className="chat-error" role="alert">
+              <span>{error}</span>
+              <button onClick={() => setError("")} aria-label="Fechar erro"><X size={15} /></button>
             </div>
           )}
 
           <div className="composer-wrap">
-            <div className="composer">
+            <form className="composer" onSubmit={sendMessage}>
               <textarea
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
+                onKeyDown={handleComposerKeyDown}
                 placeholder="Envie uma mensagem ao Faruvo..."
                 rows={2}
+                disabled={running}
               />
               <div className="composer-toolbar">
                 <div className="composer-actions">
-                  <button className="composer-icon" aria-label="Adicionar arquivo"><Paperclip size={18} /></button>
+                  <button className="composer-icon" type="button" aria-label="Adicionar arquivo" title="Anexos serão conectados na próxima etapa">
+                    <Paperclip size={18} />
+                  </button>
                   <div className="tool-menu-wrap">
-                    <button className="tool-button" onClick={() => setShowTools((value) => !value)}>
+                    <button className="tool-button" type="button" onClick={() => setShowTools((value) => !value)}>
                       <Globe2 size={15} /> Ferramentas <ChevronDown size={14} />
                     </button>
                     {showTools && (
                       <div className="tool-popover">
-                        <button><Search size={15} /> Pesquisar</button>
-                        <button><Globe2 size={15} /> Pesquisa profunda</button>
-                        <button><Sparkles size={15} /> Pensar mais</button>
+                        <button type="button"><Search size={15} /> Pesquisar</button>
+                        <button type="button"><Globe2 size={15} /> Pesquisa profunda</button>
+                        <button type="button"><Sparkles size={15} /> Pensar mais</button>
                       </div>
                     )}
                   </div>
                 </div>
-                <button className="send-button" disabled={!prompt.trim() || running} title="O envio real será conectado ao backend do Faruvo" aria-label="Enviar mensagem">
-                  {running ? <span className="send-loader" /> : <ArrowUp size={18} />}
-                </button>
+                {running ? (
+                  <button className="send-button stop-button" type="button" onClick={stopGeneration} aria-label="Parar geração">
+                    <Square size={14} />
+                  </button>
+                ) : (
+                  <button className="send-button" type="submit" disabled={!prompt.trim()} aria-label="Enviar mensagem">
+                    <ArrowUp size={18} />
+                  </button>
+                )}
               </div>
-            </div>
+            </form>
             <div className="composer-footnote">O Faruvo pode cometer erros. Verifique informações importantes.</div>
-            <button className="preview-trigger" onClick={runPreview} disabled={running}>
-              <Check size={14} /> {running ? "Demonstração em andamento..." : "Visualizar demonstração de atividades"}
-            </button>
           </div>
         </div>
       </section>

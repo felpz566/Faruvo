@@ -20,7 +20,7 @@ A chave é usada somente na rota de servidor `/api/chat`; nunca coloque esse seg
 O backend classifica a solicitação usando as últimas mensagens do usuário:
 
 - **Escrita e perguntas comuns:** OpenRouter Auto Router (`openrouter/auto`), que escolhe um modelo de acordo com a tarefa.
-- **Programação:** consulta o catálogo da OpenRouter na categoria `programming`, ordenado por atividade semanal; o resultado técnico é enviado ao Auto Router para a resposta final.
+- **Programação:** consulta o catálogo da OpenRouter na categoria `programming`, ordenado pelo índice de inteligência disponível no catálogo; o resultado técnico é enviado ao Auto Router para a resposta final.
 - **Raciocínio:** consulta o catálogo ordenado pelo índice de inteligência; a análise é enviada ao Auto Router para a resposta final.
 
 O catálogo é armazenado em cache por cinco minutos. Se a consulta ao catálogo falhar, o backend usa `openrouter/auto` como fallback.

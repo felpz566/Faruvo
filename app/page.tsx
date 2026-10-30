@@ -245,7 +245,7 @@ export default function Home() {
                   .map(([question, value]) => `- ${question}: ${value}`);
                 const consolidatedPrompt = [
                   "Continue a solicitação abaixo usando as respostas que forneci.",
-                  "Transforme estas informações em um briefing completo e execute o pedido. Não faça novamente as mesmas perguntas.",
+                  "Use as preferências abaixo como requisitos do pedido e execute a solicitação. Não repita as perguntas.",
                   "",
                   "SOLICITAÇÃO ORIGINAL:",
                   pendingForm.originalRequest,
@@ -253,8 +253,8 @@ export default function Home() {
                   "MINHAS RESPOSTAS:",
                   ...answerLines,
                   "",
-                  "Agora entregue o resultado solicitado.",
-                ].join("\\n");
+                  "Entregue o resultado solicitado com base nessas preferências.",
+                ].join("\n");
                 setPendingForm(null);
                 void sendMessageText(consolidatedPrompt);
               }}

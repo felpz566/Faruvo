@@ -207,3 +207,34 @@ h4.md-heading, h5.md-heading, h6.md-heading { font-size: 14px; }
   .starter-ideas { gap: 8px; margin-top: 20px; }
   .starter-ideas button { max-width: 100%; text-align: left; }
 }
+
+
+/* Formulários de briefing gerados pela IA */
+.clarification-card { margin: 0 0 22px 37px; padding: 18px; border: 1px solid #343c39; border-radius: 14px; background: #171b1a; }
+.clarification-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.clarification-heading h2 { margin: 0; color: #eef2ef; font-size: 15px; font-weight: 650; }
+.clarification-heading p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.clarification-heading > span { flex: 0 0 auto; color: #9eaaa4; font-size: 10px; }
+.clarification-questions { display: grid; gap: 17px; }
+.clarification-question { min-width: 0; margin: 0; padding: 0; border: 0; }
+.clarification-question legend { color: #e6ebe8; font-size: 12px; font-weight: 600; }
+.clarification-question legend span { color: #9db6aa; margin-right: 4px; }
+.clarification-question > p { margin: 5px 0 9px; color: #858f8a; font-size: 10px; }
+.clarification-options { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.clarification-option { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 7px 10px; border: 1px solid #343c39; border-radius: 8px; background: #1c2220; color: #bdc7c2; font-size: 11px; text-align: left; }
+.clarification-option.selected { border-color: #718f81; background: #26332d; color: #f0f5f1; }
+.option-check { display: grid; place-items: center; width: 15px; height: 15px; flex: 0 0 15px; border: 1px solid #56625c; border-radius: 4px; color: #dce9e1; }
+.clarification-option.selected .option-check { border-color: #90ad9e; background: #607d6e; }
+.clarification-input { width: 100%; margin-top: 9px; padding: 10px 11px; border: 1px solid #343c39; border-radius: 8px; outline: 0; background: #111514; color: var(--text); font-size: 12px; }
+.clarification-input:focus { border-color: #718f81; }
+.clarification-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; padding-top: 14px; border-top: 1px solid #2c3430; }
+.clarification-footer > span { color: #7f8a84; font-size: 10px; }
+.clarification-footer button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border: 0; border-radius: 8px; background: #dce7e0; color: #19231d; font-size: 11px; font-weight: 650; }
+.clarification-footer button:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 700px) {
+  .clarification-card { margin-left: 0; padding: 14px; }
+  .clarification-heading { gap: 7px; }
+  .clarification-options { display: grid; grid-template-columns: 1fr 1fr; }
+  .clarification-option { min-width: 0; }
+  .clarification-footer { align-items: flex-end; }
+}

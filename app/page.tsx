@@ -122,7 +122,7 @@ export default function Home() {
       ));
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Não foi possível concluir a solicitação.";
-      if (message !== "The user aborted a request.") {
+      if (!abortController.signal.aborted) {
         setError(message);
         setMessages((current) => current.filter((item) =>
           item.id !== assistantMessage.id || item.content.length > 0

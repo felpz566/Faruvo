@@ -15,12 +15,12 @@ export interface CompletionOptions {
   onToken?: (token: string) => void;
 }
 
-function extractText(content: OpenRouterChunk["choices"] extends Array<infer T> ? T extends { delta?: infer D } ? D extends { content?: infer C } ? C : never : never : never) {
+function extractText(content: string | Array<{ type?: string; text?: string }> | undefined) {
   if (typeof content === "string") return content;
   if (Array.isArray(content)) {
     return content
-      .filter((part) => part && typeof part === "object" && "text" in part)
-      .map((part) => (part as { text: string }).text)
+      .filter((part) => typeof part.text === "string")
+      .map((part) => part.text ?? "")
       .join("");
   }
   return "";

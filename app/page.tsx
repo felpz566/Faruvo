@@ -23,6 +23,8 @@ import { MarkdownContent } from "@/components/markdown-content";
 import type { ActivityEvent } from "@/types/activity";
 import type { ChatMessage, ChatStreamEvent } from "@/types/chat";
 
+const starterIdeas = ["Explique um assunto de forma simples", "Ajude-me com um código", "Crie ideias para um projeto", "Resuma um texto"];
+
 function createMessage(role: ChatMessage["role"], content: string): ChatMessage {
   return {
     id: crypto.randomUUID(),
@@ -200,9 +202,13 @@ export default function Home() {
         <div className="conversation">
           {messages.length === 0 ? (
             <div className="welcome-block">
-              <div className="welcome-symbol"><Sparkles size={22} /></div>
               <h1>Em que posso ajudar?</h1>
-              <p>Pesquise, desenvolva ideias e transforme arquivos em novos projetos.</p>
+              <p>Escolha uma ideia para começar ou escreva sua própria mensagem.</p>
+              <div className="starter-ideas">
+                {starterIdeas.map((idea) => (
+                  <button key={idea} type="button" onClick={() => setPrompt(idea)}>{idea}</button>
+                ))}
+              </div>
             </div>
           ) : (
             <div className="message-list">
@@ -212,8 +218,6 @@ export default function Home() {
                   <div className="message-body">
                     {message.content ? (
                       <MarkdownContent content={message.content} />
-                    ) : running && message.role === "assistant" ? (
-                      <span className="response-placeholder">Preparando resposta...</span>
                     ) : null}
                   </div>
                 </article>

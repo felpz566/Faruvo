@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { classifyTask, selectModel } from "@/lib/ai/model-router";
-import { streamOpenRouterCompletion, toModelMessages } from "@/lib/ai/openrouter";
+import { generateClarificationForm, streamOpenRouterCompletion, toModelMessages } from "@/lib/ai/openrouter";
 import type { ChatMessage } from "@/types/chat";
 import type { ActivityEvent } from "@/types/activity";
 
@@ -101,7 +101,12 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         if (!latestUserMessage) throw new Error("Envie uma mensagem para começar.");
 
         const taskKind = classifyTask(latestUserMessage.content);
-        const showThinking = taskKind === "reasoning";
+        const lowerRequest = latestUserMessage.content.toLocaleLowerCase("pt-BR");
+        const creationRequest = /\b(crie|criar|faça|faca|fazer|desenvolva|desenvolver|monte|montar|gere|gerar|construa|construir|quero)\b/.test(lowerRequest) &&
+          /\b(site|website|landing page|quiz|question[aá]rio|aplicativo|aplica[cç][aã]o|sistema|jogo|bot|autom[aá]tiza[cç][aã]o|api)\b/.test(lowerRequest);
+        const advancedProgramming = taskKind === "programming" &&
+          /\b(avançad[oa]s?|complex[oa]s?|arquitetura|escala|escal[aá]vel|otimiza[cç][aã]o|performance|concorr[eê]ncia|distribu[ií]d[oa]s?|seguran[cç]a|refatora[cç][aã]o|migrar|migra[cç][aã]o|sistema completo|do zero)\b/.test(lowerRequest);
+        const showThinking = taskKind === "reasoning" || advancedProgramming;
         send({ type: "task", taskKind, taskId });
 
         const classify = showThinking
@@ -109,6 +114,20 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           : () => {};
         const model = await selectModel(token, taskKind);
         classify("completed", "Análise inicial concluída.");
+
+        if (creationRequest) {
+          const form = await generateClarificationForm({
+            token,
+            model,
+            request: latestUserMessage.content,
+            signal: request.signal,
+          });
+          if (form) {
+            send({ type: "form", form, taskId });
+            send({ type: "done", taskId });
+            return;
+          }
+        }
 
         const history = toModelMessages(messages);
         let finalMessages = history;

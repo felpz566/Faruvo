@@ -8,7 +8,7 @@ export interface ChatMessage {
 }
 
 export interface ChatStreamEvent {
-  type: "activity" | "token" | "done" | "error";
+  type: "activity" | "token" | "done" | "error" | "task";
   event?: import("@/types/activity").ActivityEvent;
   token?: string;
   message?: string;

@@ -101,11 +101,14 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         if (!latestUserMessage) throw new Error("Envie uma mensagem para começar.");
 
         const taskKind = classifyTask(latestUserMessage.content);
+        const showThinking = taskKind === "reasoning";
         send({ type: "task", taskKind, taskId });
 
-        const classify = activity("thinking", "Analisando sua solicitação", "Identificando o tipo de tarefa e selecionando a melhor rota.");
+        const classify = showThinking
+          ? activity("thinking", "Analisando sua solicitação", "Organizando os pontos importantes da pergunta.")
+          : () => {};
         const model = await selectModel(token, taskKind);
-        classify("completed", "Rota de atendimento selecionada.");
+        classify("completed", "Análise inicial concluída.");
 
         const history = toModelMessages(messages);
         let finalMessages = history;
@@ -116,7 +119,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           const stageDetail = taskKind === "programming"
             ? "Preparando uma solução técnica para sua solicitação."
             : "Analisando o problema, as premissas e as possíveis soluções.";
-          const stage = activity("thinking", stageName, stageDetail);
+          const stage = showThinking ? activity("thinking", stageName, stageDetail) : () => {};
 
           let intermediate = "";
           try {
@@ -143,7 +146,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
             },
           ];
 
-          const writing = activity("thinking", "Preparando a resposta final", "Revisando a organização e a clareza sem alterar o conteúdo essencial.");
+          const writing = showThinking ? activity("thinking", "Preparando a resposta final", "Organizando a resposta para ficar clara e completa.") : () => {};
           try {
             await streamOpenRouterCompletion({
               token,
@@ -158,7 +161,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           }
           writing("completed", "Resposta final concluída.");
         } else {
-          const writing = activity("thinking", "Consultando o modelo de escrita", "O OpenRouter está selecionando um modelo adequado para uma resposta clara e natural.");
+          const writing = () => {};
           try {
             await streamOpenRouterCompletion({
               token,

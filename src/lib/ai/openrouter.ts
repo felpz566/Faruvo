@@ -163,7 +163,7 @@ export async function generateClarificationForm({
             'Se a solicitação já estiver suficientemente especificada ou não precisar de perguntas, retorne {"kind":"ready"}.',
             "Crie no máximo 4 perguntas, e só as realmente úteis. Nunca pergunte algo que o usuário já informou.",
             "Para escolhas, use type multiple com 3 a 6 opções curtas, adequadas a checkboxes. Para informação livre, use type text.",
-            "Para criar site, considere estilo visual, páginas/seções, cores e recursos, mas pergunte somente o que estiver faltando.",
+            "Adapte as perguntas ao tipo de entrega: site (estilo, páginas, cores, recursos), app/sistema (plataforma, usuários, recursos, visual), jogo (gênero, mecânicas, plataforma), bot/automação (plataforma, gatilhos, ações), API/plugin/extensão (integrações, ambiente, funções), documento/relatório/apresentação/planilha (público, estrutura, estilo, conteúdo). Pergunte somente o que estiver faltando.",
             "Para quiz, use 4 perguntas por padrão se o usuário não indicar quantidade. Não pergunte a quantidade se já estiver no pedido; pergunte nível, público ou formato apenas se forem relevantes.",
             "Para programação avançada, não crie formulário por padrão: priorize análise e solução. Só pergunte se faltar requisito essencial.",
             "Escreva em português do Brasil. Seja específico para o pedido, não use perguntas genéricas.",

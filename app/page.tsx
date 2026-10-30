@@ -9,6 +9,7 @@ import {
   Globe2,
   MessageSquare,
   MoreHorizontal,
+  Menu,
   Paperclip,
   Plus,
   Search,
@@ -18,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { LiveActivity } from "@/components/live-activity";
+import { MarkdownContent } from "@/components/markdown-content";
 import type { ActivityEvent } from "@/types/activity";
 import type { ChatMessage, ChatStreamEvent } from "@/types/chat";
 
@@ -37,6 +39,8 @@ export default function Home() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const [showTools, setShowTools] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [controller, setController] = useState<AbortController | null>(null);
 
   function updateActivity(event: ActivityEvent) {
@@ -149,7 +153,7 @@ export default function Home() {
 
   return (
     <main className="app-shell">
-      <aside className="sidebar">
+      {sidebarOpen && <button className="sidebar-backdrop" aria-label="Fechar menu" onClick={() => setSidebarOpen(false)} />}\n      <aside className={`sidebar${sidebarOpen ? " sidebar-mobile-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
         <div className="brand-row">
           <div className="brand-mark">f</div>
           <span>Faruvo</span>
@@ -208,7 +212,7 @@ export default function Home() {
                   {message.role === "assistant" && <div className="message-brand">f</div>}
                   <div className="message-body">
                     {message.content ? (
-                      <div className="message-content">{message.content}</div>
+                      <MarkdownContent content={message.content} />
                     ) : running && message.role === "assistant" ? (
                       <span className="response-placeholder">Preparando resposta...</span>
                     ) : null}

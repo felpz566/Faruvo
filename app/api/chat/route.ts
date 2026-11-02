@@ -260,7 +260,7 @@ export async function POST(request: NextRequest) {
 
   let body: { messages?: unknown; trainingExamples?: unknown };
   try {
-    body = (await request.json()) as { messages?: unknown };
+    body = (await request.json()) as { messages?: unknown; trainingExamples?: unknown };
   } catch {
     return Response.json({ error: "Corpo da solicitação inválido." }, { status: 400 });
   }

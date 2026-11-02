@@ -65,12 +65,12 @@ export default function Home() {
     await sendMessageText(text);
   }
 
-  async function sendMessageText(text: string) {
+  async function sendMessageText(text: string, evaluationPrompt?: string) {
     if (!text.trim() || running) return;
     setPendingForm(null);
 
     const userMessage = createMessage("user", text);
-    const assistantMessage = createMessage("assistant", "", text);
+    const assistantMessage = createMessage("assistant", "", evaluationPrompt || text);
     const nextMessages = [...messages, userMessage];
 
     setMessages([...nextMessages, assistantMessage]);
@@ -86,7 +86,15 @@ export default function Home() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages }),
+        body: JSON.stringify({
+          messages: nextMessages,
+          trainingExamples: (() => {
+            try {
+              const parsed = JSON.parse(localStorage.getItem("faruvo:training-dataset:v1") || "[]");
+              return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item.prompt === "string" && typeof item.expectedAnswer === "string" && item.expectedAnswer.trim()).slice(0, 40) : [];
+            } catch { return []; }
+          })(),
+        }),
         signal: abortController.signal,
       });
 
@@ -238,7 +246,7 @@ export default function Home() {
                         prompt={message.sourcePrompt}
                         answer={message.content}
                         disabled={running}
-                        onCorrect={(correctionPrompt) => void sendMessageText(correctionPrompt)}
+                        onCorrect={(correctionPrompt, originalPrompt) => void sendMessageText(correctionPrompt, originalPrompt)}
                       />
                     )}
                   </div>

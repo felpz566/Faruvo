@@ -147,9 +147,10 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           for (const word of words) if (queryWords.has(word)) overlap++;
           return { example, overlap };
         }).filter((item) => item.overlap > 0).sort((a, b) => b.overlap - a.overlap).slice(0, 3);
-        if (relevantExamples.length) {
-          finalSystem += "\\n\\nEXEMPLOS APROVADOS PELO USUÁRIO (use como orientação de qualidade e estilo; adapte ao pedido atual, não copie cegamente):\\n" + relevantExamples.map(({ example }, index) => "EXEMPLO " + (index + 1) + " [" + (example.category || "Geral") + "]\\nPergunta: " + example.prompt + "\\nResposta ideal: " + example.expectedAnswer).join("\\n\\n");
-        }
+        const datasetGuidance = relevantExamples.length
+          ? "\\n\\nEXEMPLOS APROVADOS PELO USUÁRIO (use como orientação de qualidade e estilo; adapte ao pedido atual, não copie cegamente):\\n" + relevantExamples.map(({ example }, index) => "EXEMPLO " + (index + 1) + " [" + (example.category || "Geral") + "]\\nPergunta: " + example.prompt + "\\nResposta ideal: " + example.expectedAnswer).join("\\n\\n")
+          : "";
+        finalSystem += datasetGuidance;
         if (/\bquiz\b/i.test(latestUserMessage.content) && !/\b\d+\s+perguntas?\b/i.test(latestUserMessage.content)) {
           finalSystem += "\\nAo criar um quiz sem quantidade especificada, gere exatamente 4 perguntas.";
         }
@@ -166,7 +167,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
             intermediate = await streamOpenRouterCompletion({
               token,
               model,
-              messages: [{ role: "system", content: systemPrompt(taskKind) }, ...history],
+              messages: [{ role: "system", content: finalSystem }, ...history],
               signal: request.signal,
             });
           } catch (error) {
@@ -176,7 +177,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           stage("completed", "Análise especializada concluída.");
 
           const writerModel = await selectModel(token, "writing");
-          finalSystem = finalizerPrompt(taskKind);
+          finalSystem = finalizerPrompt(taskKind) + datasetGuidance;
           finalMessages = [
             ...history,
             { role: "assistant", content: intermediate },

@@ -238,3 +238,81 @@ h4.md-heading, h5.md-heading, h6.md-heading { font-size: 14px; }
   .clarification-option { min-width: 0; }
   .clarification-footer { align-items: flex-end; }
 }
+
+/* AI Evaluation */
+.evaluation-card { margin: 14px 0 0 37px; padding: 13px; border: 1px solid #303936; border-radius: 11px; background: #151a18; }
+.evaluation-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.evaluation-card-heading > div { min-width: 0; }
+.evaluation-card-heading strong { display: flex; align-items: center; gap: 7px; color: #dce8e1; font-size: 11px; }
+.evaluation-card-heading p { margin: 5px 0 0; color: #87928c; font-size: 10px; line-height: 1.5; }
+.evaluation-run-button, .evaluation-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 10px; border: 1px solid #3a4740; border-radius: 7px; background: #202925; color: #d4e1d9; font-size: 10px; white-space: nowrap; }
+.evaluation-run-button:disabled, .evaluation-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.evaluation-result { margin-top: 14px; }
+.evaluation-score-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 8px; background: #1d2421; }
+.evaluation-score { flex: 0 0 auto; color: #d8e7dd; font-size: 25px; font-weight: 700; letter-spacing: -1px; }
+.evaluation-score small { color: #87958c; font-size: 10px; font-weight: 500; letter-spacing: 0; }
+.evaluation-score-row > div:last-child { min-width: 0; }
+.evaluation-score-row > div:last-child strong { color: #dce8e1; font-size: 11px; }
+.evaluation-score-row p { margin: 5px 0 0; color: #a4b0a9; font-size: 10px; line-height: 1.6; }
+.evaluation-section { margin-top: 12px; }
+.evaluation-section > strong { color: #cbd7d0; font-size: 10px; }
+.evaluation-section ul { margin: 6px 0 0; padding-left: 18px; color: #9ca8a1; font-size: 10px; line-height: 1.65; }
+.evaluation-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+.evaluation-actions .evaluation-correct-button { border-color: #657d70; background: #dce7e0; color: #17211b; font-weight: 650; }
+.evaluation-hint { margin: 10px 0 0; color: #737e77; font-size: 9px; line-height: 1.5; }
+.evaluation-error, .training-feedback { color: #e3a49b; font-size: 11px; line-height: 1.5; }
+@media (max-width: 700px) {
+  .evaluation-card { margin-left: 0; }
+  .evaluation-card-heading { align-items: flex-start; flex-direction: column; }
+  .evaluation-actions button { flex: 1 1 auto; }
+}
+
+/* AI Training */
+.training-page { min-height: 100vh; background: var(--bg); }
+.training-topbar { height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 max(20px, calc((100vw - 1160px) / 2)); border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; }
+.training-back { display: inline-flex; align-items: center; gap: 8px; color: #cbd5cf; text-decoration: none; }
+.training-back:hover { color: white; }
+.training-content { width: min(1160px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 60px; }
+.training-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.training-eyebrow { display: flex; align-items: center; gap: 7px; color: #9eb8aa; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+.training-title-row h1 { margin: 10px 0 7px; font-size: clamp(27px, 4vw, 36px); letter-spacing: -1.2px; }
+.training-title-row p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.dataset-count { display: grid; gap: 2px; text-align: right; }
+.dataset-count strong { color: #e3ece6; font-size: 27px; }
+.dataset-count span { color: #87928c; font-size: 10px; }
+.training-notice { margin-bottom: 20px; padding: 14px 16px; border: 1px solid #39443e; border-radius: 10px; background: #171d19; }
+.training-notice strong { color: #d8e4dc; font-size: 11px; }
+.training-notice p { margin: 6px 0 0; color: #9aa79f; font-size: 10px; line-height: 1.65; }
+.training-grid { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
+.training-panel { min-width: 0; padding: 17px; border: 1px solid var(--border); border-radius: 12px; background: #151718; }
+.training-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+.training-panel-heading h2 { margin: 0; font-size: 14px; }
+.training-panel-heading p { margin: 5px 0 0; color: #828b87; font-size: 10px; line-height: 1.5; }
+.training-form { display: grid; gap: 13px; }
+.training-form label, .dataset-entry label { display: grid; gap: 6px; color: #c5cec9; font-size: 10px; font-weight: 600; }
+.training-form textarea, .training-form select, .dataset-entry textarea { width: 100%; padding: 10px; border: 1px solid #343b38; border-radius: 7px; outline: 0; background: #101413; color: var(--text); font: inherit; font-size: 11px; line-height: 1.6; resize: vertical; }
+.training-form textarea:focus, .training-form select:focus, .dataset-entry textarea:focus { border-color: #718f81; }
+.training-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 37px; padding: 8px 12px; border: 0; border-radius: 7px; background: #dce7e0; color: #18221c; font-size: 11px; font-weight: 700; }
+.dataset-tools { display: flex; gap: 6px; }
+.dataset-tools button, .dataset-tools label { width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid #343b38; border-radius: 7px; background: #1c2220; color: #c1cdc5; cursor: pointer; }
+.dataset-tools input { display: none; }
+.dataset-search { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 9px 10px; border: 1px solid #303835; border-radius: 7px; color: #7e8a83; }
+.dataset-search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 11px; }
+.dataset-list { display: grid; gap: 10px; }
+.dataset-entry { padding: 13px; border: 1px solid #303835; border-radius: 9px; background: #191e1c; }
+.dataset-entry-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+.dataset-entry-top span { color: #9cb4a7; font-size: 9px; }
+.dataset-entry-top button { display: grid; place-items: center; width: 27px; height: 27px; border: 0; border-radius: 6px; background: transparent; color: #9a817d; }
+.dataset-entry-top button:hover { background: #322321; color: #e6a69c; }
+.dataset-question { display: block; margin-bottom: 12px; color: #e0e7e2; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.dataset-original { color: #87948c; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.dataset-entry label { margin-top: 9px; }
+.dataset-entry details { margin-top: 10px; color: #a3aea7; font-size: 10px; }
+.dataset-entry summary { cursor: pointer; }
+.dataset-entry pre { max-height: 200px; overflow: auto; white-space: pre-wrap; color: #8e9b93; font: 10px/1.6 ui-monospace, monospace; }
+.dataset-entry > small { display: block; margin-top: 9px; color: #68746d; font-size: 9px; }
+.dataset-empty { display: grid; justify-items: center; gap: 8px; padding: 35px 12px; color: #718078; text-align: center; }
+.dataset-empty strong { color: #c5d0c9; font-size: 11px; }
+.dataset-empty span { font-size: 10px; }
+@media (max-width: 800px) { .training-grid { grid-template-columns: 1fr; } .training-content { padding-top: 28px; } }
+@media (max-width: 520px) { .training-title-row { align-items: flex-start; } .dataset-count { padding-top: 4px; } .training-topbar { padding: 0 14px; } .training-content { width: calc(100% - 26px); } .training-panel { padding: 13px; } }

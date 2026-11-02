@@ -7,6 +7,7 @@ import {
   Code2,
   FileText,
   Globe2,
+  GraduationCap,
   MessageSquare,
   MoreHorizontal,
   Menu,
@@ -19,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { LiveActivity } from "@/components/live-activity";
+import { EvaluationCard } from "@/components/evaluation-card";
 import { ClarificationFormCard } from "@/components/clarification-form-card";
 import { MarkdownContent } from "@/components/markdown-content";
 import type { ActivityEvent } from "@/types/activity";
@@ -26,12 +28,13 @@ import type { ChatMessage, ChatStreamEvent, ClarificationForm } from "@/types/ch
 
 const starterIdeas = ["Explique um assunto de forma simples", "Ajude-me com um código", "Crie ideias para um projeto", "Resuma um texto"];
 
-function createMessage(role: ChatMessage["role"], content: string): ChatMessage {
+function createMessage(role: ChatMessage["role"], content: string, sourcePrompt?: string): ChatMessage {
   return {
     id: crypto.randomUUID(),
     role,
     content,
     createdAt: Date.now(),
+    ...(sourcePrompt ? { sourcePrompt } : {}),
   };
 }
 
@@ -67,7 +70,7 @@ export default function Home() {
     setPendingForm(null);
 
     const userMessage = createMessage("user", text);
-    const assistantMessage = createMessage("assistant", "");
+    const assistantMessage = createMessage("assistant", "", text);
     const nextMessages = [...messages, userMessage];
 
     setMessages([...nextMessages, assistantMessage]);
@@ -180,6 +183,7 @@ export default function Home() {
           <a className="nav-link" href="#"><Search size={17} /> Pesquisa</a>
           <a className="nav-link" href="#"><Code2 size={17} /> Code</a>
           <a className="nav-link" href="#"><FileText size={17} /> Arquivos</a>
+          <a className="nav-link" href="/training"><GraduationCap size={17} /> AI Training</a>
         </nav>
 
         <div className="recent-section">
@@ -229,6 +233,14 @@ export default function Home() {
                     {message.content ? (
                       <MarkdownContent content={message.content} />
                     ) : null}
+                    {message.content && message.sourcePrompt && (
+                      <EvaluationCard
+                        prompt={message.sourcePrompt}
+                        answer={message.content}
+                        disabled={running}
+                        onCorrect={(correctionPrompt) => void sendMessageText(correctionPrompt)}
+                      />
+                    )}
                   </div>
                 </article>
               ))}

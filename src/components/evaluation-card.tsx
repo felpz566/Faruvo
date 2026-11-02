@@ -48,7 +48,7 @@ export function EvaluationCard({ prompt, answer, disabled, onCorrect }: {
   prompt: string;
   answer: string;
   disabled?: boolean;
-  onCorrect: (correctionPrompt: string) => void;
+  onCorrect: (correctionPrompt: string, originalPrompt: string) => void;
 }) {
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [loading, setLoading] = useState(false);
@@ -123,7 +123,7 @@ export function EvaluationCard({ prompt, answer, disabled, onCorrect }: {
       "",
       formatEvaluation(evaluation),
     ].join("\n");
-    onCorrect(correctionPrompt);
+    onCorrect(correctionPrompt, prompt);
   }
 
   return (

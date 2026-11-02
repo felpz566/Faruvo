@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 const MAX_MESSAGES = 40;
 const MAX_MESSAGE_LENGTH = 24_000;
+const MAX_TRAINING_EXAMPLES = 40;
 
 function isChatMessage(value: unknown): value is ChatMessage {
   if (!value || typeof value !== "object") return false;
@@ -65,7 +66,7 @@ function finalizerPrompt(task: "programming" | "reasoning") {
   ].join("\n");
 }
 
-function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string) {
+function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, trainingExamples: Array<{ prompt: string; expectedAnswer: string; category?: string }>) {
   const encoder = new TextEncoder();
   const taskId = crypto.randomUUID();
 
@@ -139,6 +140,16 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         const history = toModelMessages(messages);
         let finalMessages = history;
         let finalSystem = systemPrompt(taskKind);
+        const queryWords = new Set(latestUserMessage.content.toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
+        const relevantExamples = trainingExamples.map((example) => {
+          const words = new Set((example.prompt + " " + (example.category || "")).toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
+          let overlap = 0;
+          for (const word of words) if (queryWords.has(word)) overlap++;
+          return { example, overlap };
+        }).filter((item) => item.overlap > 0).sort((a, b) => b.overlap - a.overlap).slice(0, 3);
+        if (relevantExamples.length) {
+          finalSystem += "\\n\\nEXEMPLOS APROVADOS PELO USUÁRIO (use como orientação de qualidade e estilo; adapte ao pedido atual, não copie cegamente):\\n" + relevantExamples.map(({ example }, index) => "EXEMPLO " + (index + 1) + " [" + (example.category || "Geral") + "]\\nPergunta: " + example.prompt + "\\nResposta ideal: " + example.expectedAnswer).join("\\n\\n");
+        }
         if (/\bquiz\b/i.test(latestUserMessage.content) && !/\b\d+\s+perguntas?\b/i.test(latestUserMessage.content)) {
           finalSystem += "\\nAo criar um quiz sem quantidade especificada, gere exatamente 4 perguntas.";
         }
@@ -246,7 +257,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: { messages?: unknown };
+  let body: { messages?: unknown; trainingExamples?: unknown };
   try {
     body = (await request.json()) as { messages?: unknown };
   } catch {
@@ -265,5 +276,17 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "A conversa precisa conter uma mensagem do usuário." }, { status: 400 });
   }
 
-  return createSseResponse(request, body.messages as ChatMessage[], token);
+  const trainingExamples = Array.isArray(body.trainingExamples)
+    ? body.trainingExamples.slice(0, MAX_TRAINING_EXAMPLES).filter((item): item is { prompt: string; expectedAnswer: string; category?: string } =>
+        !!item && typeof item === "object" &&
+        typeof (item as { prompt?: unknown }).prompt === "string" &&
+        typeof (item as { expectedAnswer?: unknown }).expectedAnswer === "string" &&
+        (item as { prompt: string }).prompt.length <= 3000 &&
+        (item as { expectedAnswer: string }).expectedAnswer.length <= 6000 &&
+        (item as { prompt: string }).prompt.trim().length > 0 &&
+        (item as { expectedAnswer: string }).expectedAnswer.trim().length > 0
+      )
+    : [];
+
+  return createSseResponse(request, body.messages as ChatMessage[], token, trainingExamples);
 }

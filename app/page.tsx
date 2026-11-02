@@ -91,7 +91,20 @@ export default function Home() {
           trainingExamples: (() => {
             try {
               const parsed = JSON.parse(localStorage.getItem("faruvo:training-dataset:v1") || "[]");
-              return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item.prompt === "string" && typeof item.expectedAnswer === "string" && item.expectedAnswer.trim()).slice(0, 40) : [];
+              if (!Array.isArray(parsed)) return [];
+              const words = new Set(text.toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
+              return parsed
+                .filter((item) => item && typeof item.prompt === "string" && typeof item.expectedAnswer === "string" && item.expectedAnswer.trim())
+                .map((item) => {
+                  const itemWords = new Set((item.prompt + " " + (item.category || "")).toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
+                  let score = 0;
+                  for (const word of itemWords) if (words.has(word)) score++;
+                  return { item, score };
+                })
+                .filter((entry) => entry.score > 0)
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 12)
+                .map(({ item }) => ({ prompt: item.prompt, expectedAnswer: item.expectedAnswer, category: item.category || "Geral" }));
             } catch { return []; }
           })(),
         }),

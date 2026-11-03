@@ -33,7 +33,8 @@ function isChatMessage(value: unknown): value is ChatMessage {
     (message.attachments === undefined || (
       Array.isArray(message.attachments) &&
       message.attachments.length <= MAX_ATTACHMENTS_PER_MESSAGE &&
-      message.attachments.every(isValidAttachment) &&\n      message.attachments.reduce((total, attachment) => total + (attachment?.size || 0), 0) <= 3 * 1024 * 1024
+      message.attachments.every(isValidAttachment) &&
+      message.attachments.reduce((total, attachment) => total + (attachment?.size || 0), 0) <= 3 * 1024 * 1024
     ))
   );
 }

@@ -248,7 +248,14 @@ function readFileAsDataUrl(file: File): Promise<string> {
     const allowed = incoming.filter((file) => isSupportedFile(file));
     const oversized = allowed.filter((file) => file.size > 3 * 1024 * 1024);
     const valid = allowed.filter((file) => file.size <= 3 * 1024 * 1024);
-    setSelectedFiles((current) => [...current, ...valid].slice(0, 4));
+    setSelectedFiles((current) => {
+      const combined = [...current, ...valid].slice(0, 4);
+      if (combined.reduce((total, file) => total + file.size, 0) > 3 * 1024 * 1024) {
+        setError("O tamanho total dos anexos por mensagem deve ser de até 3 MB.");
+        return current;
+      }
+      return combined;
+    });
     if (incoming.length !== allowed.length) setError("Alguns arquivos foram ignorados. Use imagens, PDFs ou arquivos de texto/código.");
     else if (oversized.length) setError("Cada arquivo deve ter no máximo 3 MB.");
     else if (valid.length + selectedFiles.length > 4) setError("Você pode anexar no máximo 4 arquivos por mensagem.");

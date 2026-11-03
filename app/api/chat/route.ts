@@ -10,6 +10,18 @@ export const dynamic = "force-dynamic";
 const MAX_MESSAGES = 40;
 const MAX_MESSAGE_LENGTH = 24_000;
 const MAX_TRAINING_EXAMPLES = 40;
+const MAX_ATTACHMENTS_PER_MESSAGE = 4;
+
+function isValidAttachment(value: unknown) {
+  if (!value || typeof value !== "object") return false;
+  const file = value as { name?: unknown; mimeType?: unknown; size?: unknown; dataUrl?: unknown };
+  if (typeof file.name !== "string" || typeof file.mimeType !== "string") return false;
+  const allowed = file.mimeType.startsWith("image/") || file.mimeType === "application/pdf" ||
+    file.mimeType.startsWith("text/") || /\.(md|json|csv|xml|ya?ml|js|jsx|ts|tsx|py|lua|html|css|sql|log|txt|toml|ini|sh|java|kt|c|cpp|h|hpp|go|rs|rb|php|svg)$/i.test(file.name);
+  return allowed && typeof file.size === "number" && file.size > 0 && file.size <= 3 * 1024 * 1024 &&
+    typeof file.dataUrl === "string" && file.dataUrl.length <= 4200000 &&
+    file.dataUrl.startsWith("data:") && file.dataUrl.includes(";base64,");
+}
 
 function isChatMessage(value: unknown): value is ChatMessage {
   if (!value || typeof value !== "object") return false;
@@ -17,7 +29,12 @@ function isChatMessage(value: unknown): value is ChatMessage {
   return (
     (message.role === "user" || message.role === "assistant") &&
     typeof message.content === "string" &&
-    message.content.length <= MAX_MESSAGE_LENGTH
+    message.content.length <= MAX_MESSAGE_LENGTH &&
+    (message.attachments === undefined || (
+      Array.isArray(message.attachments) &&
+      message.attachments.length <= MAX_ATTACHMENTS_PER_MESSAGE &&
+      message.attachments.every(isValidAttachment)
+    ))
   );
 }
 

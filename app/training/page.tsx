@@ -53,8 +53,8 @@ export default function TrainingPage() {
 
   function addEntry(event: FormEvent) {
     event.preventDefault();
-    if (!prompt.trim() || !expectedAnswer.trim()) {
-      setFeedback("Preencha a pergunta e a resposta ideal para salvar um exemplo de treinamento.");
+    if (!prompt.trim()) {
+      setFeedback("Preencha a pergunta para salvar um exemplo no Dataset.");
       return;
     }
     setEntries((current) => [{
@@ -98,10 +98,10 @@ export default function TrainingPage() {
       if (!Array.isArray(parsed)) throw new Error("O arquivo precisa conter uma lista de exemplos.");
       const valid = parsed.filter((item): item is DatasetEntry =>
         item && typeof item.prompt === "string" &&
-        typeof item.expectedAnswer === "string" &&
+        (item.expectedAnswer === undefined || typeof item.expectedAnswer === "string") &&
         typeof item.id === "string"
       );
-      setEntries((current) => [...valid, ...current]);
+      setEntries((current) => [...valid.map((item) => ({ ...item, expectedAnswer: item.expectedAnswer || "", answer: item.answer || "", category: item.category || "Geral", notes: item.notes || "", createdAt: item.createdAt || Date.now() })), ...current]);
       setFeedback(valid.length ? valid.length + " exemplo(s) importado(s)." : "Nenhum exemplo válido encontrado.");
     } catch (caught) {
       setFeedback(caught instanceof Error ? caught.message : "Arquivo de Dataset inválido.");
@@ -134,7 +134,7 @@ export default function TrainingPage() {
             <div className="training-panel-heading"><div><h2>Novo exemplo</h2><p>Informe o que a IA deveria responder.</p></div></div>
             <form className="training-form" onSubmit={addEntry}>
               <label>Pergunta original<textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={3} placeholder="Ex.: Crie um sistema de inventário em Luau..." /></label>
-              <label>Resposta ideal<textarea value={expectedAnswer} onChange={(event) => setExpectedAnswer(event.target.value)} rows={6} placeholder="Escreva ou cole a resposta que o Faruvo deveria produzir..." /></label>
+              <label>Resposta ideal (opcional)<textarea value={expectedAnswer} onChange={(event) => setExpectedAnswer(event.target.value)} rows={6} placeholder="Opcional: escreva uma resposta de referência. Você também pode deixar em branco..." /></label>
               <label>Categoria<select value={category} onChange={(event) => setCategory(event.target.value)}>{CATEGORIES.map((item) => <option key={item}>{item}</option>)}</select></label>
               <label>Observações (opcional)<textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={2} placeholder="Regras, erros que devem ser evitados ou detalhes..." /></label>
               {feedback && <p className="training-feedback" role="status">{feedback}</p>}
@@ -159,7 +159,7 @@ export default function TrainingPage() {
                     <div className="dataset-entry-top"><span>{entry.category || "Geral"}</span><button type="button" onClick={() => removeEntry(entry.id)} aria-label="Excluir exemplo"><Trash2 size={14} /></button></div>
                     <strong className="dataset-question">{entry.prompt}</strong>
                     {entry.answer && <p className="dataset-original"><b>Resposta avaliada:</b> {entry.answer.slice(0, 280)}{entry.answer.length > 280 ? "…" : ""}</p>}
-                    <label>Resposta ideal<textarea value={entry.expectedAnswer} onChange={(event) => updateExpectedAnswer(entry.id, event.target.value)} rows={4} placeholder="Complete a resposta ideal para transformar este registro em um exemplo de treinamento..." /></label>
+                    <label>Resposta ideal (opcional)<textarea value={entry.expectedAnswer} onChange={(event) => updateExpectedAnswer(entry.id, event.target.value)} rows={4} placeholder="Sem resposta ideal. Adicione uma referência somente se quiser..." /></label>
                     {entry.notes && <details><summary>Observações e avaliação</summary><pre>{entry.notes}</pre></details>}
                     <small>{new Date(entry.createdAt).toLocaleString("pt-BR")}</small>
                   </article>

@@ -21,6 +21,7 @@ type TrainingMessage = {
   content: string;
   sourcePrompt?: string;
   approved?: boolean;
+  attachments?: Array<{ id: string; name: string; mimeType: string; size: number; dataUrl: string }>;
 };
 
 const DATASET_KEY = "faruvo:training-dataset:v1";
@@ -32,7 +33,7 @@ const DATASET_KEY = "faruvo:training-dataset:v1";
     file.type.startsWith("video/") || extensions.some((extension) => name.endsWith(extension));
 }
 
-const MAX_FILES = 12;
+const MAX_FILES = 16;
 const MAX_TOTAL_BYTES = 3 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
@@ -68,10 +69,10 @@ async function extractVideoFrames(file: File): Promise<File[]> {
     const timestamps: string[] = [];
     for (let index = 0; index < frameCount; index++) {
       const timestamp = frameCount === 1 ? 0 : (duration * index) / (frameCount - 1);
-      video.currentTime = Math.min(timestamp, Math.max(0, duration - 0.05));
       await new Promise<void>((resolve, reject) => {
         video.onseeked = () => resolve();
         video.onerror = () => reject(new Error("Falha ao extrair um frame de " + file.name + "."));
+        video.currentTime = Math.min(timestamp, Math.max(0, duration - 0.05));
       });
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.68));

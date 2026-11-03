@@ -202,7 +202,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           }
           writing("completed", "Resposta final concluída.");
         } else {
-          const writing = () => {};
+          const writing = activity("generating", "Gerando resposta", "Redigindo a resposta para sua solicitação.");
           try {
             await streamOpenRouterCompletion({
               token,

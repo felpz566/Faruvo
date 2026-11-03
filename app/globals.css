@@ -347,3 +347,15 @@ h4.md-heading, h5.md-heading, h6.md-heading { font-size: 14px; }
   .training-chat-messages { max-height: 62vh; }
   .training-chat-composer { padding: 8px; }
 }
+
+
+/* Training chat attachments */
+.training-composer-main { display: flex; align-items: flex-end; gap: 8px; width: 100%; }
+.training-attach { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border: 1px solid #343d38; border-radius: 8px; background: #1b211e; color: #c5d3ca; cursor: pointer; }
+.training-attach:disabled { opacity: .45; cursor: not-allowed; }
+.training-selected-files { display: flex; flex-wrap: wrap; gap: 7px; padding: 3px 2px 1px; }
+.training-selected-files > span { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 8px; border: 1px solid #39443e; border-radius: 7px; background: #1b211e; color: #cbd7cf; font-size: 10px; overflow-wrap: anywhere; }
+.training-selected-files button { display: grid; place-items: center; border: 0; background: transparent; color: #9aa79f; cursor: pointer; }
+.training-message-file { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; margin: 0 7px 8px 0; padding: 7px 9px; border: 1px solid #39443e; border-radius: 8px; background: #111714; color: #cbd7cf; font-size: 10px; vertical-align: middle; }
+.training-message-file img { width: 42px; height: 42px; border-radius: 5px; object-fit: cover; }
+.training-message-file span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

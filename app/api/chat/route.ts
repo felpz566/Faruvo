@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const MAX_MESSAGES = 40;
 const MAX_MESSAGE_LENGTH = 24_000;
 const MAX_TRAINING_EXAMPLES = 40;
-const MAX_ATTACHMENTS_PER_MESSAGE = 4;
+const MAX_ATTACHMENTS_PER_MESSAGE = 12;
 
 function isValidAttachment(value: unknown) {
   if (!value || typeof value !== "object") return false;
@@ -133,7 +133,8 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         const classify = showThinking
           ? activity("thinking", "Analisando sua solicitação", "Organizando os pontos importantes da pergunta.")
           : () => {};
-        const model = await selectModel(token, taskKind);
+        const hasVisualAttachments = latestUserMessage.attachments?.some((attachment) => attachment.mimeType.startsWith("image/")) ?? false;
+        const model = await selectModel(token, taskKind, hasVisualAttachments);
         classify("completed", "Análise inicial concluída.");
 
         if (creationRequest) {

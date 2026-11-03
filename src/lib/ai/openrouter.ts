@@ -10,7 +10,7 @@ type OpenRouterChunk = {
 export interface CompletionOptions {
   token: string;
   model: string;
-  messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
+  messages: Array<{ role: "system" | "user" | "assistant"; content: string | Array<Record<string, unknown>> }>;
   signal: AbortSignal;
   onToken?: (token: string) => void;
 }

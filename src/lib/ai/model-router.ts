@@ -1,6 +1,7 @@
 export type TaskKind = "writing" | "programming" | "reasoning";
 
 const FARUVO_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
+const FARUVO_VISION_MODEL = "nvidia/nemotron-3.5-super-vl:free";
 
 export function classifyTask(text: string): TaskKind {
   const normalized = text.toLocaleLowerCase("pt-BR");
@@ -18,6 +19,6 @@ export function classifyTask(text: string): TaskKind {
   return "writing";
 }
 
-export async function selectModel(_token: string, _task: TaskKind): Promise<string> {
-  return FARUVO_MODEL;
+export async function selectModel(_token: string, _task: TaskKind, vision = false): Promise<string> {
+  return vision ? FARUVO_VISION_MODEL : FARUVO_MODEL;
 }

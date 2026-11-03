@@ -28,8 +28,7 @@ const DATASET_KEY = "faruvo:training-dataset:v1";
 \nfunction isSupportedFile(file: File) {
   const name = file.name.toLowerCase();
   const extensions = [".md", ".json", ".csv", ".xml", ".yaml", ".yml", ".js", ".jsx", ".ts", ".tsx", ".py", ".lua", ".html", ".css", ".sql", ".log", ".txt", ".toml", ".ini", ".sh", ".java", ".kt", ".c", ".cpp", ".h", ".hpp", ".go", ".rs", ".rb", ".php", ".svg"];
-  return file.type.startsWith("image/") || file.type === "application/pdf" ||
-    file.type.startsWith("text/") || extensions.some((extension) => name.endsWith(extension));
+  return file.type.startsWith("text/") || extensions.some((extension) => name.endsWith(extension));
 }
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -305,7 +304,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
                 <article className={"training-chat-message " + message.role} key={message.id}>
                   <div className="training-chat-role">{message.role === "user" ? "Você" : "Faruvo"}</div>
                   <div className="training-chat-content">
-                    {message.attachments?.map((file) => <div className="training-message-file" key={file.id}>{file.mimeType.startsWith("image/") ? <img src={file.dataUrl} alt={file.name} /> : <FileText size={15} />}<span>{file.name}</span></div>)}
+                    {message.attachments?.map((file) => <div className="training-message-file" key={file.id}><FileText size={15} /><span>{file.name}</span></div>)}
                     {message.content && <MarkdownContent content={message.content} />}
                     {!message.content && message.role === "assistant" && <span className="training-generating">Gerando resposta...</span>}
                   </div>
@@ -323,7 +322,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
           {error && <p className="training-feedback" role="alert">{error}</p>}
           {feedback && <p className="training-feedback training-success" role="status">{feedback}</p>}
           <form className="training-chat-composer" onSubmit={sendMessage}>
-            <input ref={fileInputRef} type="file" multiple hidden accept="image/*,application/pdf,text/*,.md,.json,.csv,.xml,.yaml,.yml,.js,.jsx,.ts,.tsx,.py,.lua,.html,.css,.sql,.log,.txt" onChange={addFiles} />
+            <input ref={fileInputRef} type="file" multiple hidden accept="text/*,.md,.json,.csv,.xml,.yaml,.yml,.js,.jsx,.ts,.tsx,.py,.lua,.html,.css,.sql,.log,.txt,.toml,.ini,.sh,.java,.kt,.c,.cpp,.h,.hpp,.go,.rs,.rb,.php" onChange={addFiles} />
             <div className="training-composer-main">
               <textarea value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={handleKeyDown} rows={2} placeholder="Envie uma mensagem ao Faruvo. Para corrigir, explique o que ficou errado..." disabled={running} />
               <button type="button" className="training-attach" onClick={() => fileInputRef.current?.click()} disabled={running} aria-label="Anexar arquivos"><ImagePlus size={17} /></button>
@@ -335,7 +334,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
             </div>
             {selectedFiles.length > 0 && <div className="training-selected-files">{selectedFiles.map((file, index) => <span key={file.name + index}>{file.name}<button type="button" onClick={() => setSelectedFiles((current) => current.filter((_, i) => i !== index))} aria-label={"Remover " + file.name}><X size={12} /></button></span>)}</div>}
           </form>
-          <p className="training-chat-hint">Anexe imagens, PDFs e arquivos de texto/código (até 4 arquivos de 3 MB) · Enter envia · Shift + Enter quebra linha.</p>
+          <p className="training-chat-hint">Anexe arquivos de texto e código (até 4 arquivos, 3 MB no total) · Enter envia · Shift + Enter quebra linha.</p>
         </section>
 
         <section className="training-panel dataset-panel">

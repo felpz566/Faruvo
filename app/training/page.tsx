@@ -2,7 +2,7 @@
 
 import { ChangeEvent, FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUp, Check, Download, GraduationCap, Plus, Search, Trash2, Upload, Square } from "lucide-react";
+import { ArrowLeft, ArrowUp, Check, Download, FileText, GraduationCap, ImagePlus, Plus, Search, Trash2, Upload, X, Square } from "lucide-react";
 import { MarkdownContent } from "@/components/markdown-content";
 
 type DatasetEntry = {
@@ -25,12 +25,26 @@ type TrainingMessage = {
 
 const DATASET_KEY = "faruvo:training-dataset:v1";
 
-export default function TrainingPage() {
+\nfunction isSupportedFile(file: File) {
+  const name = file.name.toLowerCase();
+  return file.type.startsWith("image/") || file.type === "application/pdf" ||
+    file.type.startsWith("text/") || /\\.(md|json|csv|xml|ya?ml|js|jsx|ts|tsx|py|lua|html|css|sql|log|txt|toml|ini|sh|java|kt|c|cpp|h|hpp|go|rs|rb|php|svg)$/.test(name);
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Falha ao ler arquivo."));
+    reader.onerror = () => reject(new Error("Não foi possível ler " + file.name + "."));
+    reader.readAsDataURL(file);
+  });
+}
+\nexport default function TrainingPage() {
   const [entries, setEntries] = useState<DatasetEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [search, setSearch] = useState("");
   const [messages, setMessages] = useState<TrainingMessage[]>([]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState("");\n  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);\n  const fileInputRef = useRef<HTMLInputElement>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -88,7 +102,14 @@ export default function TrainingPage() {
     const originalPrompt = activePrompt || text;
     if (isFirst) setActivePrompt(text);
 
-    const userMessage: TrainingMessage = { id: crypto.randomUUID(), role: "user", content: text };
+    const attachments = await Promise.all(selectedFiles.map(async (file) => ({
+      id: crypto.randomUUID(),
+      name: file.name,
+      mimeType: file.type || "application/octet-stream",
+      size: file.size,
+      dataUrl: await readFileAsDataUrl(file),
+    })));
+    const userMessage: TrainingMessage = { id: crypto.randomUUID(), role: "user", content: text, attachments };
     const assistantMessage: TrainingMessage = {
       id: crypto.randomUUID(),
       role: "assistant",
@@ -115,7 +136,7 @@ export default function TrainingPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: next.map((item) => ({ id: item.id, role: item.role, content: item.content, createdAt: Date.now() })),
+          messages: next.map((item) => ({ id: item.id, role: item.role, content: item.content, attachments: item.attachments, createdAt: Date.now() })),
           trainingExamples,
         }),
         signal: abort.signal,
@@ -220,6 +241,19 @@ export default function TrainingPage() {
     }
   }
 
+  function addFiles(event: ChangeEvent<HTMLInputElement>) {
+    const incoming = Array.from(event.target.files || []);
+    const allowed = incoming.filter((file) => isSupportedFile(file));
+    const oversized = allowed.filter((file) => file.size > 3 * 1024 * 1024);
+    const valid = allowed.filter((file) => file.size <= 3 * 1024 * 1024);
+    setSelectedFiles((current) => [...current, ...valid].slice(0, 4));
+    if (incoming.length !== allowed.length) setError("Alguns arquivos foram ignorados. Use imagens, PDFs ou arquivos de texto/código.");
+    else if (oversized.length) setError("Cada arquivo deve ter no máximo 3 MB.");
+    else if (valid.length + selectedFiles.length > 4) setError("Você pode anexar no máximo 4 arquivos por mensagem.");
+    else setError("");
+    event.target.value = "";
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
@@ -285,7 +319,7 @@ export default function TrainingPage() {
               <button type="submit" className="training-send" disabled={!input.trim()} aria-label="Enviar mensagem"><ArrowUp size={18} /></button>
             )}
           </form>
-          <p className="training-chat-hint">Enter para enviar · Shift + Enter para quebrar linha · Aprove somente respostas que você considera corretas.</p>
+          <p className="training-chat-hint">Anexe imagens, PDFs e arquivos de texto/código (até 4 arquivos de 3 MB) · Enter envia · Shift + Enter quebra linha.</p>
         </section>
 
         <section className="training-panel dataset-panel">

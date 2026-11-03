@@ -106,10 +106,25 @@ export async function streamOpenRouterCompletion({
 }
 
 export function toModelMessages(messages: ChatMessage[]) {
-  return messages.map((message) => ({
-    role: message.role,
-    content: message.content,
-  }));
+  return messages.map((message) => {
+    const attachments = message.attachments || [];
+    if (attachments.length === 0) return { role: message.role, content: message.content };
+
+    const content: Array<Record<string, unknown>> = [];
+    if (message.content.trim()) content.push({ type: "text", text: message.content });
+    for (const attachment of attachments) {
+      if (attachment.mimeType.startsWith("image/")) {
+        content.push({ type: "image_url", image_url: { url: attachment.dataUrl } });
+      } else if (attachment.mimeType === "application/pdf") {
+        content.push({ type: "file", file: { filename: attachment.name, file_data: attachment.dataUrl } });
+      } else {
+        const encoded = attachment.dataUrl.split(",")[1] || "";
+        const text = Buffer.from(encoded, "base64").toString("utf8");
+        content.push({ type: "text", text: "\n\n[Conteúdo do arquivo " + attachment.name + "]\n" + text.slice(0, 120000) + "\n[Fim do arquivo]" });
+      }
+    }
+    return { role: message.role, content };
+  });
 }
 
 

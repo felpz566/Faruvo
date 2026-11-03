@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const MAX_MESSAGES = 40;
 const MAX_MESSAGE_LENGTH = 24_000;
 const MAX_TRAINING_EXAMPLES = 40;
-const MAX_ATTACHMENTS_PER_MESSAGE = 12;
+const MAX_ATTACHMENTS_PER_MESSAGE = 16;
 
 function isValidAttachment(value: unknown) {
   if (!value || typeof value !== "object") return false;

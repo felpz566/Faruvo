@@ -66,7 +66,7 @@ function finalizerPrompt(task: "programming" | "reasoning") {
   ].join("\n");
 }
 
-function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, trainingExamples: Array<{ prompt: string; expectedAnswer: string; category?: string }>) {
+function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>) {
   const encoder = new TextEncoder();
   const taskId = crypto.randomUUID();
 
@@ -141,7 +141,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         let finalMessages = history;
         let finalSystem = systemPrompt(taskKind);
         const queryWords = new Set(latestUserMessage.content.toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
-        const relevantExamples = trainingExamples.map((example) => {
+        const relevantExamples = trainingExamples.filter((example) => example.expectedAnswer?.trim()).map((example) => {
           const words = new Set((example.prompt + " " + (example.category || "")).toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
           let overlap = 0;
           for (const word of words) if (queryWords.has(word)) overlap++;
@@ -281,11 +281,11 @@ export async function POST(request: NextRequest) {
     ? body.trainingExamples.slice(0, MAX_TRAINING_EXAMPLES).filter((item): item is { prompt: string; expectedAnswer: string; category?: string } =>
         !!item && typeof item === "object" &&
         typeof (item as { prompt?: unknown }).prompt === "string" &&
-        typeof (item as { expectedAnswer?: unknown }).expectedAnswer === "string" &&
+        ((item as { expectedAnswer?: unknown }).expectedAnswer === undefined || typeof (item as { expectedAnswer?: unknown }).expectedAnswer === "string") &&
         (item as { prompt: string }).prompt.length <= 3000 &&
-        (item as { expectedAnswer: string }).expectedAnswer.length <= 6000 &&
+        ((item as { expectedAnswer?: string }).expectedAnswer || "").length <= 6000 &&
         (item as { prompt: string }).prompt.trim().length > 0 &&
-        (item as { expectedAnswer: string }).expectedAnswer.trim().length > 0
+        true
       )
     : [];
 

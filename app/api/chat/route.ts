@@ -278,14 +278,13 @@ export async function POST(request: NextRequest) {
   }
 
   const trainingExamples = Array.isArray(body.trainingExamples)
-    ? body.trainingExamples.slice(0, MAX_TRAINING_EXAMPLES).filter((item): item is { prompt: string; expectedAnswer: string; category?: string } =>
+    ? body.trainingExamples.slice(0, MAX_TRAINING_EXAMPLES).filter((item): item is { prompt: string; expectedAnswer?: string; category?: string } =>
         !!item && typeof item === "object" &&
         typeof (item as { prompt?: unknown }).prompt === "string" &&
         ((item as { expectedAnswer?: unknown }).expectedAnswer === undefined || typeof (item as { expectedAnswer?: unknown }).expectedAnswer === "string") &&
         (item as { prompt: string }).prompt.length <= 3000 &&
         ((item as { expectedAnswer?: string }).expectedAnswer || "").length <= 6000 &&
-        (item as { prompt: string }).prompt.trim().length > 0 &&
-        true
+        (item as { prompt: string }).prompt.trim().length > 0
       )
     : [];
 

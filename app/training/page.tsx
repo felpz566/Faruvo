@@ -27,10 +27,10 @@ const DATASET_KEY = "faruvo:training-dataset:v1";
 
 \nfunction isSupportedFile(file: File) {
   const name = file.name.toLowerCase();
+  const extensions = [".md", ".json", ".csv", ".xml", ".yaml", ".yml", ".js", ".jsx", ".ts", ".tsx", ".py", ".lua", ".html", ".css", ".sql", ".log", ".txt", ".toml", ".ini", ".sh", ".java", ".kt", ".c", ".cpp", ".h", ".hpp", ".go", ".rs", ".rb", ".php", ".svg"];
   return file.type.startsWith("image/") || file.type === "application/pdf" ||
-    file.type.startsWith("text/") || /\\.(md|json|csv|xml|ya?ml|js|jsx|ts|tsx|py|lua|html|css|sql|log|txt|toml|ini|sh|java|kt|c|cpp|h|hpp|go|rs|rb|php|svg)$/.test(name);
+    file.type.startsWith("text/") || extensions.some((extension) => name.endsWith(extension));
 }
-
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -100,7 +100,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
     if ((!text && selectedFiles.length === 0) || running) return;
 
     const isFirst = !activePrompt;
-    const originalPrompt = activePrompt || text;
+    const originalPrompt = activePrompt || text || "Analise os arquivos anexados.";
     if (isFirst) setActivePrompt(text);
 
     const attachments = await Promise.all(selectedFiles.map(async (file) => ({
@@ -120,6 +120,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
     const next = [...messages, userMessage];
     setMessages([...next, assistantMessage]);
     setInput("");
+    setSelectedFiles([]);
     setError("");
     setFeedback("");
     setRunning(true);

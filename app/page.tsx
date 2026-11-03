@@ -94,7 +94,7 @@ export default function Home() {
               if (!Array.isArray(parsed)) return [];
               const words = new Set(text.toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
               return parsed
-                .filter((item) => item && typeof item.prompt === "string" && typeof item.expectedAnswer === "string" && item.expectedAnswer.trim())
+                .filter((item) => item && typeof item.prompt === "string" && (item.expectedAnswer === undefined || typeof item.expectedAnswer === "string"))
                 .map((item) => {
                   const itemWords = new Set((item.prompt + " " + (item.category || "")).toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
                   let score = 0;
@@ -104,7 +104,7 @@ export default function Home() {
                 .filter((entry) => entry.score > 0)
                 .sort((a, b) => b.score - a.score)
                 .slice(0, 12)
-                .map(({ item }) => ({ prompt: item.prompt, expectedAnswer: item.expectedAnswer, category: item.category || "Geral" }));
+                .map(({ item }) => ({ prompt: item.prompt, expectedAnswer: item.expectedAnswer || "", category: item.category || "Geral" }));
             } catch { return []; }
           })(),
         }),

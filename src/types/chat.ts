@@ -5,7 +5,8 @@ export interface ChatMessage {
   role: ChatRole;
   content: string;
   createdAt: number;
-  sourcePrompt?: string;\n  attachments?: Array<{ id: string; name: string; mimeType: string; size: number; dataUrl: string }>;
+  sourcePrompt?: string;
+  attachments?: Array<{ id: string; name: string; mimeType: string; size: number; dataUrl: string }>;
 }
 
 export interface ClarificationQuestion {

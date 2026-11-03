@@ -28,7 +28,69 @@ const DATASET_KEY = "faruvo:training-dataset:v1";
 \nfunction isSupportedFile(file: File) {
   const name = file.name.toLowerCase();
   const extensions = [".md", ".json", ".csv", ".xml", ".yaml", ".yml", ".js", ".jsx", ".ts", ".tsx", ".py", ".lua", ".html", ".css", ".sql", ".log", ".txt", ".toml", ".ini", ".sh", ".java", ".kt", ".c", ".cpp", ".h", ".hpp", ".go", ".rs", ".rb", ".php", ".svg"];
-  return file.type.startsWith("text/") || extensions.some((extension) => name.endsWith(extension));
+  return file.type.startsWith("text/") || file.type.startsWith("image/") || file.type === "application/pdf" ||
+    file.type.startsWith("video/") || extensions.some((extension) => name.endsWith(extension));
+}
+
+const MAX_FILES = 12;
+const MAX_TOTAL_BYTES = 3 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+
+function formatTimestamp(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = Math.floor(seconds % 60);
+  return String(minutes).padStart(2, "0") + ":" + String(remainder).padStart(2, "0");
+}
+
+async function extractVideoFrames(file: File): Promise<File[]> {
+  if (file.size > MAX_VIDEO_BYTES) throw new Error(file.name + " excede o limite de 100 MB por vídeo.");
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.muted = true;
+    video.playsInline = true;
+    video.src = objectUrl;
+    await new Promise<void>((resolve, reject) => {
+      video.onloadedmetadata = () => resolve();
+      video.onerror = () => reject(new Error("Não foi possível abrir o vídeo " + file.name + "."));
+    });
+    if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("Duração inválida no vídeo " + file.name + ".");
+    const duration = video.duration;
+    const frameCount = Math.min(12, Math.max(1, Math.ceil(duration / 5)));
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 768 / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Não foi possível processar os frames do vídeo.");
+    const frames: File[] = [];
+    const timestamps: string[] = [];
+    for (let index = 0; index < frameCount; index++) {
+      const timestamp = frameCount === 1 ? 0 : (duration * index) / (frameCount - 1);
+      video.currentTime = Math.min(timestamp, Math.max(0, duration - 0.05));
+      await new Promise<void>((resolve, reject) => {
+        video.onseeked = () => resolve();
+        video.onerror = () => reject(new Error("Falha ao extrair um frame de " + file.name + "."));
+      });
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.68));
+      if (!blob) throw new Error("Não foi possível converter um frame de " + file.name + ".");
+      const stamp = formatTimestamp(timestamp);
+      timestamps.push(stamp);
+      frames.push(new File([blob], file.name.replace(/\.[^.]+$/, "") + "_" + stamp.replace(":", "-") + ".jpg", { type: "image/jpeg" }));
+    }
+    const metadata = [
+      "Vídeo original: " + file.name,
+      "Duração detectada pelo navegador: " + duration.toFixed(2) + " segundos (" + formatTimestamp(duration) + ").",
+      "Frames extraídos em: " + timestamps.join(", ") + ".",
+      "Os frames são amostras do vídeo, não uma reprodução contínua. Use os timestamps para localizar cenas e informe quando uma estimativa for aproximada."
+    ].join("\n");
+    frames.push(new File([metadata], file.name + ".video-info.txt", { type: "text/plain" }));
+    return frames;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -242,24 +304,40 @@ function readFileAsDataUrl(file: File): Promise<string> {
     }
   }
 
-  function addFiles(event: ChangeEvent<HTMLInputElement>) {
+  async function addFiles(event: ChangeEvent<HTMLInputElement>) {
     const incoming = Array.from(event.target.files || []);
-    const allowed = incoming.filter((file) => isSupportedFile(file));
-    const oversized = allowed.filter((file) => file.size > 3 * 1024 * 1024);
-    const valid = allowed.filter((file) => file.size <= 3 * 1024 * 1024);
-    setSelectedFiles((current) => {
-      const combined = [...current, ...valid].slice(0, 4);
-      if (combined.reduce((total, file) => total + file.size, 0) > 3 * 1024 * 1024) {
-        setError("O tamanho total dos anexos por mensagem deve ser de até 3 MB.");
-        return current;
-      }
-      return combined;
-    });
-    if (incoming.length !== allowed.length) setError("Alguns arquivos foram ignorados. Use imagens, PDFs ou arquivos de texto/código.");
-    else if (oversized.length) setError("Cada arquivo deve ter no máximo 3 MB.");
-    else if (valid.length + selectedFiles.length > 4) setError("Você pode anexar no máximo 4 arquivos por mensagem.");
-    else setError("");
     event.target.value = "";
+    if (!incoming.length) return;
+    setError("");
+    const processed: File[] = [];
+    try {
+      for (const file of incoming) {
+        if (!isSupportedFile(file)) {
+          throw new Error("Formato não suportado: " + file.name + ".");
+        }
+        if (file.type.startsWith("video/")) {
+          const frames = await extractVideoFrames(file);
+          processed.push(...frames);
+        } else {
+          if (file.size > 3 * 1024 * 1024) throw new Error(file.name + " excede 3 MB.");
+          processed.push(file);
+        }
+      }
+      setSelectedFiles((current) => {
+        const combined = [...current, ...processed];
+        if (combined.length > MAX_FILES) {
+          setError("Você pode enviar até " + MAX_FILES + " anexos processados por mensagem.");
+          return current;
+        }
+        if (combined.reduce((total, file) => total + file.size, 0) > MAX_TOTAL_BYTES) {
+          setError("Os anexos processados ultrapassam 3 MB. Remova alguns arquivos ou reduza a quantidade de frames.");
+          return current;
+        }
+        return combined;
+      });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Não foi possível processar os arquivos.");
+    }
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -322,7 +400,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
           {error && <p className="training-feedback" role="alert">{error}</p>}
           {feedback && <p className="training-feedback training-success" role="status">{feedback}</p>}
           <form className="training-chat-composer" onSubmit={sendMessage}>
-            <input ref={fileInputRef} type="file" multiple hidden accept="text/*,.md,.json,.csv,.xml,.yaml,.yml,.js,.jsx,.ts,.tsx,.py,.lua,.html,.css,.sql,.log,.txt,.toml,.ini,.sh,.java,.kt,.c,.cpp,.h,.hpp,.go,.rs,.rb,.php" onChange={addFiles} />
+            <input ref={fileInputRef} type="file" multiple hidden accept="image/*,video/*,application/pdf,text/*,.md,.json,.csv,.xml,.yaml,.yml,.js,.jsx,.ts,.tsx,.py,.lua,.html,.css,.sql,.log,.txt,.toml,.ini,.sh,.java,.kt,.c,.cpp,.h,.hpp,.go,.rs,.rb,.php" onChange={addFiles} />
             <div className="training-composer-main">
               <textarea value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={handleKeyDown} rows={2} placeholder="Envie uma mensagem ao Faruvo. Para corrigir, explique o que ficou errado..." disabled={running} />
               <button type="button" className="training-attach" onClick={() => fileInputRef.current?.click()} disabled={running} aria-label="Anexar arquivos"><ImagePlus size={17} /></button>
@@ -334,7 +412,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
             </div>
             {selectedFiles.length > 0 && <div className="training-selected-files">{selectedFiles.map((file, index) => <span key={file.name + index}>{file.name}<button type="button" onClick={() => setSelectedFiles((current) => current.filter((_, i) => i !== index))} aria-label={"Remover " + file.name}><X size={12} /></button></span>)}</div>}
           </form>
-          <p className="training-chat-hint">Anexe arquivos de texto e código (até 4 arquivos, 3 MB no total) · Enter envia · Shift + Enter quebra linha.</p>
+          <p className="training-chat-hint">Até 12 anexos por mensagem e 3 MB após processamento. Imagens são analisadas visualmente; vídeos de até 100 MB são convertidos em até 12 frames com timestamps. · Enter envia · Shift + Enter quebra linha.</p>
         </section>
 
         <section className="training-panel dataset-panel">

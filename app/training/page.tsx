@@ -26,7 +26,8 @@ type TrainingMessage = {
 
 const DATASET_KEY = "faruvo:training-dataset:v1";
 
-\nfunction isSupportedFile(file: File) {
+
+function isSupportedFile(file: File) {
   const name = file.name.toLowerCase();
   const extensions = [".md", ".json", ".csv", ".xml", ".yaml", ".yml", ".js", ".jsx", ".ts", ".tsx", ".py", ".lua", ".html", ".css", ".sql", ".log", ".txt", ".toml", ".ini", ".sh", ".java", ".kt", ".c", ".cpp", ".h", ".hpp", ".go", ".rs", ".rb", ".php", ".svg"];
   return file.type.startsWith("text/") || file.type.startsWith("image/") || file.type === "application/pdf" ||
@@ -101,7 +102,8 @@ function readFileAsDataUrl(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
-\nexport default function TrainingPage() {
+
+export default function TrainingPage() {
   const [entries, setEntries] = useState<DatasetEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [search, setSearch] = useState("");

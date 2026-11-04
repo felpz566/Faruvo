@@ -23,10 +23,6 @@ export function CodeResult({ content }: { content: string }) {
   const [previewVisible, setPreviewVisible] = useState(true);
   const currentFile = files[Math.min(activeFile, Math.max(0, files.length - 1))];
 
-  async function copyCode() {
-    if (currentFile) await navigator.clipboard.writeText(currentFile.source);
-  }
-
   return (
     <div className="code-result">
       {explanation && <MarkdownContent content={explanation} />}
@@ -65,7 +61,6 @@ export function CodeResult({ content }: { content: string }) {
           )}
         </div>
       )}
-      {!html && files.length === 0 && content.trim() && <MarkdownContent content={content} />}
     </div>
   );
 }

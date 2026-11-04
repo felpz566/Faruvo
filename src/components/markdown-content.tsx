@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 function renderInline(source: string): ReactNode[] {
-  const pattern = /(\`[^\`]+\`|\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*|_[^_\n]+_|~~[^~]+~~|!?\[[^\]]+\]\([^)]+\))/g;
+  const pattern = /(`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*|_[^_\n]+_|~~[^~]+~~|!?\[[^\]]+\]\([^)]+\))/g;
   const nodes: ReactNode[] = [];
   let cursor = 0;
   let match: RegExpExecArray | null;
@@ -44,7 +44,24 @@ function renderInline(source: string): ReactNode[] {
 }
 
 function splitTableRow(line: string): string[] {
-  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+  const source = line.trim().replace(/^\\|/, "").replace(/\\|$/, "");
+  const cells: string[] = [];
+  let current = "";
+  let inCode = false;
+
+  for (let index = 0; index < source.length; index++) {
+    const character = source[index];
+    if (character === "`") inCode = !inCode;
+    if (character === "|" && !inCode) {
+      cells.push(current.trim());
+      current = "";
+    } else {
+      current += character;
+    }
+  }
+
+  cells.push(current.trim());
+  return cells;
 }
 
 function isTableDivider(line: string): boolean {

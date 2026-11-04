@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useState } from "react";
+import { FormEvent, KeyboardEvent, useEffect, useState } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
 import {
   ArrowUp,
@@ -21,7 +21,6 @@ import {
   X,
 } from "lucide-react";
 import { LiveActivity } from "@/components/live-activity";
-import { EvaluationCard } from "@/components/evaluation-card";
 import { ClarificationFormCard } from "@/components/clarification-form-card";
 import { MarkdownContent } from "@/components/markdown-content";
 import type { ActivityEvent } from "@/types/activity";
@@ -42,6 +41,8 @@ function createMessage(role: ChatMessage["role"], content: string, sourcePrompt?
 export default function Home() {
   const { data: session, status: sessionStatus } = useSession();
   const [prompt, setPrompt] = useState("");
+  const [mode, setMode] = useState<"chat" | "code">("chat");
+  useEffect(() => { setMode(new URLSearchParams(window.location.search).get("mode") === "code" ? "code" : "chat"); }, []);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [running, setRunning] = useState(false);
@@ -67,12 +68,12 @@ export default function Home() {
     await sendMessageText(text);
   }
 
-  async function sendMessageText(text: string, evaluationPrompt?: string) {
+  async function sendMessageText(text: string) {
     if (!text.trim() || running) return;
     setPendingForm(null);
 
     const userMessage = createMessage("user", text);
-    const assistantMessage = createMessage("assistant", "", evaluationPrompt || text);
+    const assistantMessage = createMessage("assistant", "");
     const nextMessages = [...messages, userMessage];
 
     setMessages([...nextMessages, assistantMessage]);
@@ -90,6 +91,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: nextMessages,
+          mode,
           trainingExamples: (() => {
             try {
               const parsed = JSON.parse(localStorage.getItem("faruvo:training-dataset:v1") || "[]");
@@ -203,9 +205,9 @@ export default function Home() {
         </button>
 
         <nav className="main-nav" aria-label="Navegação principal">
-          <a className="nav-link active" href="#"><MessageSquare size={17} /> Chat</a>
+          <button className={"nav-link" + (mode === "chat" ? " active" : "")} type="button" onClick={() => { setMode("chat"); setMessages([]); setEvents([]); setError(""); setSidebarOpen(false); }}><MessageSquare size={17} /> Chat</button>
           <a className="nav-link" href="#"><Search size={17} /> Pesquisa</a>
-          <a className="nav-link" href="#"><Code2 size={17} /> Code</a>
+          <button className={"nav-link" + (mode === "code" ? " active" : "")} type="button" onClick={() => { setMode("code"); setMessages([]); setEvents([]); setError(""); setSidebarOpen(false); }}><Code2 size={17} /> Code</button>
           <a className="nav-link" href="#"><FileText size={17} /> Arquivos</a>
           <a className="nav-link" href="/training"><GraduationCap size={17} /> AI Training</a>
         </nav>
@@ -245,15 +247,15 @@ export default function Home() {
       <section className="chat-area">
         <header className="topbar">
           <button className="icon-button menu-toggle" aria-label="Abrir menu" onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setSidebarOpen(true); else setSidebarCollapsed((value) => !value); }}><Menu size={20} /></button>
-          <button className="model-button">Faruvo <ChevronDown size={15} /></button>
+          <button className="model-button">{mode === "code" ? "Faruvo Code" : "Faruvo"} <ChevronDown size={15} /></button>
           <button className="icon-button" aria-label="Mais opções"><MoreHorizontal size={20} /></button>
         </header>
 
         <div className="conversation">
           {messages.length === 0 ? (
             <div className="welcome-block">
-              <h1>Em que posso ajudar?</h1>
-              <p>Escolha uma ideia para começar ou escreva sua própria mensagem.</p>
+              <h1>{mode === "code" ? "O que vamos construir?" : "Em que posso ajudar?"}</h1>
+              <p>{mode === "code" ? "Programação, arquitetura, interfaces e protótipos interativos." : "Escolha uma ideia para começar ou escreva sua própria mensagem."}</p>
               <div className="starter-ideas">
                 {starterIdeas.map((idea) => (
                   <button key={idea} type="button" onClick={() => setPrompt(idea)}>{idea}</button>
@@ -269,12 +271,7 @@ export default function Home() {
                     {message.content ? (
                       <MarkdownContent content={message.content} />
                     ) : null}
-                    {message.content && message.sourcePrompt && (
-                      <EvaluationCard
-                        prompt={message.sourcePrompt}
-                        answer={message.content}
-                        disabled={running}
-                        onCorrect={(correctionPrompt, originalPrompt) => void sendMessageText(correctionPrompt, originalPrompt)}
+                    
                       />
                     )}
                   </div>
@@ -328,7 +325,7 @@ export default function Home() {
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
                 onKeyDown={handleComposerKeyDown}
-                placeholder="Envie uma mensagem ao Faruvo..."
+                placeholder={mode === "code" ? "Descreva o que deseja programar ou projetar..." : "Envie uma mensagem ao Faruvo..."}
                 rows={2}
                 disabled={running}
               />

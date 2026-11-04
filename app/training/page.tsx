@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUp, Check, Download, FileText, GraduationCap, ImagePlus, Plus, Search, Trash2, Upload, X, Square } from "lucide-react";
 import { MarkdownContent } from "@/components/markdown-content";
 import { EvaluationCard } from "@/components/evaluation-card";
+import { TrainingPreview } from "@/components/training-preview";
 
 type DatasetEntry = {
   id: string;
@@ -391,6 +392,7 @@ export default function TrainingPage() {
                   <div className="training-chat-content">
                     {message.attachments?.map((file) => <div className="training-message-file" key={file.id}><FileText size={15} /><span>{file.name}</span></div>)}
                     {message.content && <MarkdownContent content={message.content} />}
+                    {message.content && message.role === "assistant" && <TrainingPreview content={message.content} />}
                     {message.content && message.role === "assistant" && message.sourcePrompt && (
                       <EvaluationCard prompt={message.sourcePrompt} answer={message.content} disabled={running}
                         onCorrect={(correctionPrompt, originalPrompt) => void sendMessage(undefined, correctionPrompt, originalPrompt)} />

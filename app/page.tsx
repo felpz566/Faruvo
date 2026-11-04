@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useState } from "react";
+import { signIn, signOut, useSession } from "next-auth/react";
 import {
   ArrowUp,
   ChevronDown,
@@ -14,7 +15,7 @@ import {
   Paperclip,
   Plus,
   Search,
-  Settings,
+  LogOut,
   Sparkles,
   Square,
   X,
@@ -39,6 +40,7 @@ function createMessage(role: ChatMessage["role"], content: string, sourcePrompt?
 }
 
 export default function Home() {
+  const { data: session, status: sessionStatus } = useSession();
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [events, setEvents] = useState<ActivityEvent[]>([]);
@@ -220,11 +222,23 @@ export default function Home() {
         </div>
 
         <div className="sidebar-bottom">
-          <button className="profile-button">
-            <div className="avatar">?</div>
-            <span className="profile-copy"><strong>Meu perfil</strong><small>Configurações da conta</small></span>
-            <Settings size={18} />
+          <button
+            className="profile-button"
+            type="button"
+            onClick={() => { if (!session) void signIn("google", { callbackUrl: "/" }); }}
+            disabled={sessionStatus === "loading"}
+          >
+            <div className="avatar">{session?.user?.name?.slice(0, 1).toUpperCase() || "?"}</div>
+            <span className="profile-copy">
+              <strong>{session?.user?.name || (sessionStatus === "loading" ? "Carregando..." : "Entrar com Google")}</strong>
+              <small>{session?.user?.email || "Acesse sua conta Faruvo"}</small>
+            </span>
           </button>
+          {session && (
+            <button className="profile-signout" type="button" onClick={() => void signOut({ callbackUrl: "/" })}>
+              <LogOut size={15} /> Sair da conta
+            </button>
+          )}
         </div>
       </aside>
 

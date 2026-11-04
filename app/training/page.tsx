@@ -108,7 +108,9 @@ export default function TrainingPage() {
   const [loaded, setLoaded] = useState(false);
   const [search, setSearch] = useState("");
   const [messages, setMessages] = useState<TrainingMessage[]>([]);
-  const [input, setInput] = useState("");\n  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);\n  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [input, setInput] = useState("");
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");

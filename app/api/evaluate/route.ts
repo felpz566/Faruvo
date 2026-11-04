@@ -1,10 +1,14 @@
 import { NextRequest } from "next/server";
+import { auth } from "@/auth";
 import { selectModel } from "@/lib/ai/model-router";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user) return Response.json({ error: "Entre na sua conta para usar o Faruvo." }, { status: 401 });
+
   const token = process.env.OPEN_ROUTER_TOKEN;
   if (!token) return Response.json({ error: "OPEN_ROUTER_TOKEN não configurado." }, { status: 503 });
   let body: { prompt?: unknown; answer?: unknown };

@@ -364,3 +364,15 @@ h4.md-heading, h5.md-heading, h6.md-heading { font-size: 14px; }
 /* Account actions */
 .profile-signout { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 5px; padding: 8px 10px 8px 49px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 11px; text-align: left; }
 .profile-signout:hover { background: var(--panel-hover); color: var(--text); }
+
+
+/* AI Training interactive preview */
+.training-preview { margin-top: 18px; border: 1px solid var(--border); border-radius: 13px; overflow: hidden; background: #101213; }
+.training-preview-heading { min-height: 48px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); }
+.training-preview-heading > div:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.training-preview-heading strong { font-size: 12px; }
+.training-preview-heading span { color: var(--muted); font-size: 10px; }
+.training-preview-actions { display: flex; gap: 5px; }
+.training-preview-actions button { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 7px; background: transparent; color: var(--soft); }
+.training-preview-frame { display: block; width: 100%; height: min(68vh, 620px); min-height: 360px; border: 0; background: #fff; }
+.training-preview-frame:fullscreen { width: 100vw; height: 100vh; }

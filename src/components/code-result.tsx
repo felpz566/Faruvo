@@ -60,7 +60,7 @@ export function CodeResult({ content }: { content: string }) {
                 const source = activeFile === -1 ? html : currentFile?.source;
                 if (source) void navigator.clipboard.writeText(source);
               }}><Copy size={13} /> Copiar</button></div>
-              <pre className="code-files-source"><code>{activeFile === -1 ? html : currentFile?.source}</code></pre>
+              <pre className="code-files-source"><code>{activeFile === -1 || !currentFile ? html : currentFile.source}</code></pre>
             </section>
           )}
         </div>

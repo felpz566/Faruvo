@@ -4,6 +4,7 @@ import { ChangeEvent, FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useS
 import Link from "next/link";
 import { ArrowLeft, ArrowUp, Check, Download, FileText, GraduationCap, ImagePlus, Plus, Search, Trash2, Upload, X, Square } from "lucide-react";
 import { MarkdownContent } from "@/components/markdown-content";
+import { EvaluationCard } from "@/components/evaluation-card";
 
 type DatasetEntry = {
   id: string;
@@ -160,13 +161,13 @@ export default function TrainingPage() {
     setFeedback("");
   }
 
-  async function sendMessage(event?: FormEvent) {
+  async function sendMessage(event?: FormEvent, overrideText?: string, correctionOriginal?: string) {
     event?.preventDefault();
-    const text = input.trim();
+    const text = (overrideText ?? input).trim();
     if ((!text && selectedFiles.length === 0) || running) return;
 
     const isFirst = !activePrompt;
-    const originalPrompt = activePrompt || text || "Analise os arquivos anexados.";
+    const originalPrompt = correctionOriginal || activePrompt || text || "Analise os arquivos anexados.";
     if (isFirst) setActivePrompt(text);
 
     const attachments = await Promise.all(selectedFiles.map(async (file) => ({
@@ -204,6 +205,7 @@ export default function TrainingPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          mode: "training",
           messages: next.map((item) => ({ id: item.id, role: item.role, content: item.content, attachments: item.attachments, createdAt: Date.now() })),
           trainingExamples,
         }),
@@ -380,7 +382,7 @@ export default function TrainingPage() {
           </div>
 
           {messages.length === 0 ? (
-            <div className="dataset-empty"><GraduationCap size={24} /><strong>Comece uma conversa</strong><span>Faça uma pergunta como faria no chat normal do Faruvo.</span></div>
+            <div className="dataset-empty"><GraduationCap size={24} /><strong>Comece uma conversa</strong><span>Teste programação, design e qualidade das respostas; avalie e corrija os resultados aqui.</span></div>
           ) : (
             <div className="training-chat-messages">
               {messages.map((message) => (
@@ -389,6 +391,10 @@ export default function TrainingPage() {
                   <div className="training-chat-content">
                     {message.attachments?.map((file) => <div className="training-message-file" key={file.id}><FileText size={15} /><span>{file.name}</span></div>)}
                     {message.content && <MarkdownContent content={message.content} />}
+                    {message.content && message.role === "assistant" && message.sourcePrompt && (
+                      <EvaluationCard prompt={message.sourcePrompt} answer={message.content} disabled={running}
+                        onCorrect={(correctionPrompt, originalPrompt) => void sendMessage(undefined, correctionPrompt, originalPrompt)} />
+                    )}
                     {!message.content && message.role === "assistant" && <span className="training-generating">Gerando resposta...</span>}
                   </div>
                   {message.role === "assistant" && message.content && (

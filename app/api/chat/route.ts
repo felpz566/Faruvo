@@ -212,7 +212,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           stage("completed", "Análise especializada concluída.");
 
           const writerModel = await selectModel(token, "writing");
-          finalSystem = finalizerPrompt(taskKind) + datasetGuidance;
+          finalSystem = finalizerPrompt(taskKind) + (mode === "code" || mode === "training" ? "\nPreserve integralmente a prévia HTML autocontida em bloco ```html e o código-fonte necessário. Não omita a prévia quando ela tiver sido gerada na etapa técnica." : "") + datasetGuidance;
           finalMessages = [
             ...history,
             { role: "assistant", content: intermediate },

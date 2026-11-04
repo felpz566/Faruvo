@@ -270,7 +270,7 @@ export default function Home() {
                   {message.role === "assistant" && <div className="message-brand">f</div>}
                   <div className="message-body">
                     {message.content ? (
-                      {mode === "code" && message.role === "assistant" ? <CodeResult content={message.content} /> : <MarkdownContent content={message.content} />}
+                      mode === "code" && message.role === "assistant" ? <CodeResult content={message.content} /> : <MarkdownContent content={message.content} />
                     ) : null}
                   </div>
                 </article>

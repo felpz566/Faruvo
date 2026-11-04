@@ -143,7 +143,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         let taskKind = classifyTask(latestUserMessage.content);
         const lowerRequest = latestUserMessage.content.toLocaleLowerCase("pt-BR");
         const creationRequest = /\b(crie|cria|criar|faça|faca|faz|fazer|desenvolva|desenvolver|monte|monta|montar|gere|gera|gerar|construa|construir|quero|preciso)\b/.test(lowerRequest) &&
-          /\b(site|website|landing page|quiz|question[aá]rio|aplicativo|aplica[cç][aã]o|sistema|jogo|bot|autom[aá]tiza[cç][aã]o|api|dashboard|extens[aã]o|plugin|documento|relat[oó]rio|apresenta[cç][aã]o|slides|planilha|prot[oó]tipo|ferramenta|screengui|interface|interface gráfica|ui|hud|menu|tela|layout|componente visual)\b/.test(lowerRequest);
+          /\b(site|website|landing page|quiz|question[aá]rio|aplicativo|aplica[cç][aã]o|sistema|jogo|bot|autom[aá]tiza[cç][aã]o|api|dashboard|extens[aã]o|plugin|documento|relat[oó]rio|apresenta[cç][aã]o|slides|planilha|prot[oó]tipo|ferramenta|design|web design|app|screengui|interface|interface gráfica|ui|hud|menu|tela|layout|componente visual)\b/.test(lowerRequest);
         if (mode === "code" && creationRequest) taskKind = "programming";
         const advancedProgramming = taskKind === "programming" && (
           lowerRequest.length > 1400 ||

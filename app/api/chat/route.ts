@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { auth } from "@/auth";
 import { classifyTask, selectModel } from "@/lib/ai/model-router";
 import { generateClarificationForm, streamOpenRouterCompletion, toModelMessages } from "@/lib/ai/openrouter";
 import type { ChatMessage } from "@/types/chat";
@@ -269,6 +270,11 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
 }
 
 export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user) {
+    return Response.json({ error: "Entre na sua conta para usar o Faruvo." }, { status: 401 });
+  }
+
   const token = process.env.OPEN_ROUTER_TOKEN;
   if (!token) {
     return Response.json(

@@ -53,7 +53,7 @@ function systemPrompt(task: "writing" | "programming" | "reasoning", mode: "chat
     base.push(
       "Você está no Faruvo Code, um chat especializado em programação, engenharia de software e design. Siga os requisitos explícitos sem presumir que o destino seja um site ou aplicativo.",
       "Entregue implementações completas quando solicitado, respeitando plataforma, linguagem, estrutura, dimensões, estados e interações.",
-      "Quando criar uma interface ou protótipo visual, inclua também um HTML autocontido em bloco ```html, com CSS e JavaScript funcionais, para pré-visualização no ambiente de treinamento.",
+      "Quando criar uma interface, site, tela ou protótipo visual, entregue primeiro um bloco HTML completo e autocontido com CSS e JavaScript funcionais para pré-visualização interativa. Depois, entregue os demais arquivos em blocos de código separados e identificados pela linguagem. Não omita o HTML da prévia.",
       "A prévia e os controles de teste devem ser definidos dinamicamente a partir do pedido atual. Não inclua recursos, mecânicas, telas, botões ou sistemas que o usuário não pediu apenas porque são exemplos comuns.",
       "Quando uma implementação visual puder ser testada, crie uma prévia funcional que represente especificamente o que foi solicitado. Adicione controles de demonstração somente para interações relevantes ao pedido; se uma simulação não for viável, explique o limite e entregue a implementação/código mais útil possível.",
       "Para Roblox, use Luau e os padrões reais da plataforma quando solicitados. Uma ScreenGui pode ter uma prévia HTML em proporção de referência 1900x1080, adaptada à tela, mas os elementos e comportamentos devem corresponder exclusivamente aos requisitos do usuário.",
@@ -140,10 +140,11 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
         if (!latestUserMessage) throw new Error("Envie uma mensagem para começar.");
 
-        const taskKind = classifyTask(latestUserMessage.content);
+        let taskKind = classifyTask(latestUserMessage.content);
         const lowerRequest = latestUserMessage.content.toLocaleLowerCase("pt-BR");
         const creationRequest = /\b(crie|cria|criar|faça|faca|faz|fazer|desenvolva|desenvolver|monte|monta|montar|gere|gera|gerar|construa|construir|quero|preciso)\b/.test(lowerRequest) &&
           /\b(site|website|landing page|quiz|question[aá]rio|aplicativo|aplica[cç][aã]o|sistema|jogo|bot|autom[aá]tiza[cç][aã]o|api|dashboard|extens[aã]o|plugin|documento|relat[oó]rio|apresenta[cç][aã]o|slides|planilha|prot[oó]tipo|ferramenta|screengui|interface|interface gráfica|ui|hud|menu|tela|layout|componente visual)\b/.test(lowerRequest);
+        if (mode === "code" && creationRequest) taskKind = "programming";
         const advancedProgramming = taskKind === "programming" && (
           lowerRequest.length > 1400 ||
           /\b(avançad[oa]s?|complex[oa]s?|arquitetura|escala|escal[aá]vel|otimiza[cç][aã]o|performance|concorr[eê]ncia|distribu[ií]d[oa]s?|seguran[cç]a|refatora[cç][aã]o|migrar|migra[cç][aã]o|sistema completo|do zero|debug|depurar|otimizar)\b/.test(lowerRequest)
@@ -195,7 +196,22 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           finalSystem += "\\nAo criar um quiz sem quantidade especificada, gere exatamente 4 perguntas.";
         }
 
-        if (taskKind === "programming" || taskKind === "reasoning") {
+        if (mode === "code" && taskKind === "programming") {
+          const generating = activity("generating", "Criando seu projeto", "Gerando a prévia visual e os arquivos de código.");
+          try {
+            await streamOpenRouterCompletion({
+              token,
+              model,
+              messages: [{ role: "system", content: finalSystem }, ...history],
+              signal: request.signal,
+              onToken: (value) => send({ type: "token", token: value, taskId }),
+            });
+          } catch (error) {
+            generating("failed", error instanceof Error ? error.message : "Falha ao gerar o projeto.");
+            throw error;
+          }
+          generating("completed", "Projeto gerado.");
+        } else if (taskKind === "programming" || taskKind === "reasoning") {
           const stageName = taskKind === "programming" ? "Consultando o modelo de programação" : "Consultando o modelo de raciocínio";
           const stageDetail = taskKind === "programming"
             ? "Preparando uma solução técnica para sua solicitação."

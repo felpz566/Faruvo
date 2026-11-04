@@ -28,7 +28,7 @@ button:disabled { cursor: wait; opacity: .7; }
 .new-chat { margin: 30px 3px 22px; height: 40px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid #3a3e40; background: transparent; border-radius: 9px; font-size: 13px; font-weight: 600; }
 .new-chat:hover { background: var(--panel-hover); }
 .main-nav { display: grid; gap: 4px; }
-.nav-link { display: flex; align-items: center; gap: 11px; padding: 10px 11px; border-radius: 8px; color: var(--soft); text-decoration: none; font-size: 13px; }
+.nav-link { border: 0; width: 100%; text-align: left; font: inherit; cursor: pointer; display: flex; align-items: center; gap: 11px; padding: 10px 11px; border-radius: 8px; color: var(--soft); text-decoration: none; font-size: 13px; }
 .nav-link:hover, .nav-link.active { background: #232628; color: var(--text); }
 .recent-section { margin-top: 30px; display: grid; gap: 3px; }
 .section-label { padding: 0 10px 8px; color: #777e82; text-transform: uppercase; font-size: 10px; font-weight: 700; letter-spacing: .09em; }

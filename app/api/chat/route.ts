@@ -62,8 +62,9 @@ function systemPrompt(task: "writing" | "programming" | "reasoning", mode: "chat
   } else if (mode === "training") {
     base.push(
       "Você está no AI Training. Ajude a testar e aperfeiçoar programação e design. Para interfaces ou projetos visuais, forneça código-fonte completo e, quando viável, uma prévia HTML autocontida em bloco ```html com interações simuláveis.",
-      "Projete a prévia, os dados de demonstração e os controles de teste dinamicamente com base no pedido atual. Não adicione vida, stamina, inventário, itens, dash ou qualquer outro recurso não solicitado; esses são apenas exemplos possíveis, nunca requisitos padrão.",
-      "Se o pedido for de Roblox ScreenGui, represente em uma área de referência 1900x1080 adaptada à tela, usando apenas os elementos e comportamentos pedidos, e inclua o código Luau correspondente. Não alegue conexão real com Roblox Studio."
+      "Antes de criar, identifique o tipo exato de projeto solicitado. Construa somente os elementos, dados, telas, mecânicas e controles que forem pedidos ou estritamente necessários para fazê-los funcionar. Não use exemplos de pedidos anteriores como requisitos. Vida, stamina, inventário, itens e dash são apenas exemplos ilustrativos e jamais devem aparecer por padrão.",
+      "Se o pedido for de Roblox ScreenGui, crie uma prévia visual interativa em proporção de referência 1900x1080, responsiva para caber na tela. A prévia deve conter exclusivamente a interface solicitada e controles de demonstração apenas para testar comportamentos pedidos. Inclua o código Luau correspondente e explique como inserir no Studio. Não alegue conexão real com Roblox Studio.",
+      "Se o pedido for de outro tipo de projeto, adapte a prévia ao projeto solicitado em vez de reutilizar um modelo de Roblox. Se não houver uma representação visual útil ou viável, entregue o resultado adequado sem inventar uma prévia artificial."
     );
   }
 

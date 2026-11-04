@@ -23,6 +23,7 @@ import {
 import { LiveActivity } from "@/components/live-activity";
 import { ClarificationFormCard } from "@/components/clarification-form-card";
 import { MarkdownContent } from "@/components/markdown-content";
+import { CodeResult } from "@/components/code-result";
 import type { ActivityEvent } from "@/types/activity";
 import type { ChatMessage, ChatStreamEvent, ClarificationForm } from "@/types/chat";
 
@@ -269,7 +270,7 @@ export default function Home() {
                   {message.role === "assistant" && <div className="message-brand">f</div>}
                   <div className="message-body">
                     {message.content ? (
-                      <MarkdownContent content={message.content} />
+                      {mode === "code" && message.role === "assistant" ? <CodeResult content={message.content} /> : <MarkdownContent content={message.content} />}
                     ) : null}
                   </div>
                 </article>

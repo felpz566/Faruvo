@@ -359,3 +359,8 @@ h4.md-heading, h5.md-heading, h6.md-heading { font-size: 14px; }
 .training-message-file { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; margin: 0 7px 8px 0; padding: 7px 9px; border: 1px solid #39443e; border-radius: 8px; background: #111714; color: #cbd7cf; font-size: 10px; vertical-align: middle; }
 .training-message-file img { width: 42px; height: 42px; border-radius: 5px; object-fit: cover; }
 .training-message-file span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+/* Account actions */
+.profile-signout { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 5px; padding: 8px 10px 8px 49px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 11px; text-align: left; }
+.profile-signout:hover { background: var(--panel-hover); color: var(--text); }

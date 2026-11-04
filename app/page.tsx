@@ -271,9 +271,6 @@ export default function Home() {
                     {message.content ? (
                       <MarkdownContent content={message.content} />
                     ) : null}
-                    
-                      />
-                    )}
                   </div>
                 </article>
               ))}

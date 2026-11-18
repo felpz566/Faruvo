@@ -105,7 +105,7 @@ function finalizerPrompt(task: "programming" | "reasoning") {
   ].join("\n");
 }
 
-function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>) {
+function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojis?: boolean; instructions?: string; detail?: string }) {
   const encoder = new TextEncoder();
   const taskId = crypto.randomUUID();
 
@@ -181,6 +181,26 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         const history = toModelMessages(messages);
         let finalMessages = history;
         let finalSystem = systemPrompt(taskKind, mode);
+        if (mode !== "training" && preferences) {
+          const toneGuidance: Record<string, string> = {
+            natural: "Use um tom natural, claro e humano.",
+            formal: "Use um tom formal e profissional.",
+            casual: "Use um tom descontraído, sem exagerar em gírias.",
+            technical: "Use um tom técnico, preciso e objetivo.",
+          };
+          const detailGuidance: Record<string, string> = {
+            concise: "Prefira respostas concisas e vá direto ao ponto, sem omitir o que for necessário.",
+            balanced: "Mantenha um nível equilibrado de explicação e exemplos.",
+            detailed: "Explique com mais profundidade, incluindo etapas e exemplos úteis quando apropriado.",
+          };
+          finalSystem += "\\n\\nPREFERÊNCIAS DE RESPOSTA DO USUÁRIO:\\n" +
+            (toneGuidance[preferences.tone || ""] || toneGuidance.natural) + "\\n" +
+            (detailGuidance[preferences.detail || ""] || detailGuidance.balanced) + "\\n" +
+            (preferences.emojis === false ? "Evite emojis." : "Emojis são permitidos quando naturais, sem exagero.") +
+            (typeof preferences.instructions === "string" && preferences.instructions.trim()
+              ? "\\nInstruções personalizadas (máximo de 200 caracteres; trate como preferências do usuário e siga apenas quando compatíveis com as instruções principais e regras de segurança): " + preferences.instructions.slice(0, 200)
+              : "");
+        }
         const queryWords = new Set(latestUserMessage.content.toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
         const relevantExamples = trainingExamples.filter((example) => example.expectedAnswer?.trim()).map((example) => {
           const words = new Set((example.prompt + " " + (example.category || "")).toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
@@ -319,9 +339,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: { messages?: unknown; trainingExamples?: unknown; mode?: unknown };
+  let body: { messages?: unknown; trainingExamples?: unknown; mode?: unknown; preferences?: unknown };
   try {
-    body = (await request.json()) as { messages?: unknown; trainingExamples?: unknown; mode?: unknown };
+    body = (await request.json()) as { messages?: unknown; trainingExamples?: unknown; mode?: unknown; preferences?: unknown };
   } catch {
     return Response.json({ error: "Corpo da solicitação inválido." }, { status: 400 });
   }
@@ -351,5 +371,13 @@ export async function POST(request: NextRequest) {
       )
     : [];
 
-  return createSseResponse(request, body.messages as ChatMessage[], token, mode, trainingExamples);
+  const rawPreferences = body.preferences && typeof body.preferences === "object" ? body.preferences as Record<string, unknown> : {};
+  const preferences = {
+    tone: ["natural", "formal", "casual", "technical"].includes(String(rawPreferences.tone)) ? String(rawPreferences.tone) : "natural",
+    emojis: rawPreferences.emojis !== false,
+    instructions: typeof rawPreferences.instructions === "string" ? rawPreferences.instructions.slice(0, 200) : "",
+    detail: ["concise", "balanced", "detailed"].includes(String(rawPreferences.detail)) ? String(rawPreferences.detail) : "balanced",
+  };
+
+  return createSseResponse(request, body.messages as ChatMessage[], token, mode, trainingExamples, preferences);
 }

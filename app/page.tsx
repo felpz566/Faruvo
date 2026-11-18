@@ -286,6 +286,7 @@ export default function Home() {
         </div>
 
         <div className="sidebar-bottom">
+          <div className="profile-main-row">
           <button
             className="profile-button"
             type="button"
@@ -298,13 +299,14 @@ export default function Home() {
               <small>{session?.user?.email || "Acesse sua conta Faruvo"}</small>
             </span>
           </button>
+          {session && <button className="profile-settings" type="button" aria-label="Abrir configurações" title="Configurações" onClick={() => { setSettingsOpen(true); setProfileMenuOpen(false); }}>
+            <Settings size={16} />
+          </button>}
+          </div>
           {session && (
             <div className="profile-actions-row">
               <button className="profile-signout" type="button" onClick={() => { setProfileMenuOpen((value) => !value); setAccountMenuOpen(false); }}>
                 <MoreHorizontal size={15} /> Conta
-              </button>
-              <button className="profile-settings" type="button" aria-label="Abrir configurações" title="Configurações" onClick={() => { setSettingsOpen(true); setProfileMenuOpen(false); }}>
-                <Settings size={16} />
               </button>
             </div>
           )}

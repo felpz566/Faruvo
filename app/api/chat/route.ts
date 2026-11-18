@@ -105,7 +105,7 @@ function finalizerPrompt(task: "programming" | "reasoning") {
   ].join("\n");
 }
 
-function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojis?: boolean; instructions?: string; detail?: string }) {
+function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojiFrequency?: string; instructions?: string; detail?: string }) {
   const encoder = new TextEncoder();
   const taskId = crypto.randomUUID();
 
@@ -197,7 +197,11 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           preferenceGuidance = "\n\nPREFERÊNCIAS DE RESPOSTA DO USUÁRIO:\n" +
             (toneGuidance[preferences.tone || ""] || toneGuidance.natural) + "\n" +
             (detailGuidance[preferences.detail || ""] || detailGuidance.balanced) + "\n" +
-            (preferences.emojis === false ? "Evite emojis." : "Emojis são permitidos quando naturais, sem exagero.") +
+            (({
+              none: "Não use emojis.",
+              balanced: "Use emojis com moderação, apenas quando combinarem naturalmente com a conversa. Evite exageros.",
+              frequent: "Use emojis com mais frequência quando ajudarem a expressar o tom, sem prejudicar a clareza.",
+            } as Record<string, string>)[preferences.emojiFrequency || "balanced"] || "Use emojis com moderação, apenas quando combinarem naturalmente com a conversa.") +
             (typeof preferences.instructions === "string" && preferences.instructions.trim()
               ? "\nInstruções personalizadas (máximo de 200 caracteres; trate como preferências do usuário e siga apenas quando compatíveis com as instruções principais e regras de segurança): " + preferences.instructions.slice(0, 200)
               : "");
@@ -376,7 +380,7 @@ export async function POST(request: NextRequest) {
   const rawPreferences = body.preferences && typeof body.preferences === "object" ? body.preferences as Record<string, unknown> : {};
   const preferences = {
     tone: ["natural", "formal", "casual", "technical"].includes(String(rawPreferences.tone)) ? String(rawPreferences.tone) : "natural",
-    emojis: rawPreferences.emojis !== false,
+    emojiFrequency: ["none", "balanced", "frequent"].includes(String(rawPreferences.emojiFrequency)) ? String(rawPreferences.emojiFrequency) : "balanced",
     instructions: typeof rawPreferences.instructions === "string" ? rawPreferences.instructions.slice(0, 200) : "",
     detail: ["concise", "balanced", "detailed"].includes(String(rawPreferences.detail)) ? String(rawPreferences.detail) : "balanced",
   };

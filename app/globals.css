@@ -1053,3 +1053,21 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
   .sidebar-search-toggle { width: 36px; height: 36px; }
   .new-chat { margin-top: 17px; }
 }
+
+
+/* Sidebar header: search anchored to the far right; dismissal happens outside */
+.brand-row { position: relative; justify-content: flex-start; padding-right: 44px; }
+.sidebar-search-toggle { position: absolute; top: 0; right: 0; margin: 0; }
+.sidebar-close { display: none !important; }
+.recent-chat-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.recent-chat-row .recent-chat { flex: 1; min-width: 0; width: 100%; text-align: left; }
+.recent-pin-toggle {
+  display: grid; place-items: center; flex: 0 0 29px; width: 29px; height: 29px;
+  border: 0; border-radius: 7px; background: transparent; color: #829187;
+  opacity: .72; cursor: pointer;
+}
+.recent-pin-toggle:hover { background: #26352b; color: #cce2d1; opacity: 1; }
+@media (hover: hover) {
+  .recent-pin-toggle { opacity: 0; }
+  .recent-chat-row:hover .recent-pin-toggle, .recent-pin-toggle:focus-visible { opacity: 1; }
+}

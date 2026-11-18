@@ -926,3 +926,29 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
 @media (max-width:700px) {
   .account-switcher { left:14px; right:14px; }
 }
+
+
+/* Additional personalization and account security settings */
+.settings-help { color:#7f8e83; font-size:9px; line-height:1.55; }
+.settings-security-card {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:13px 12px; margin-top:9px; border:1px solid #2d3c32; border-radius:10px;
+  background:linear-gradient(120deg,#18221b,#141b16);
+}
+.settings-security-card > div { display:grid; gap:5px; min-width:0; }
+.settings-security-card > div strong { color:#dce8df; font-size:10px; }
+.settings-security-card > div small { max-width:370px; color:#849187; font-size:9px; line-height:1.6; }
+.settings-security-card a {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; flex-shrink:0;
+  padding:8px 10px; border:1px solid #405847; border-radius:8px; color:#c5e0cc;
+  font-size:9px; text-decoration:none; white-space:nowrap;
+}
+.settings-security-card a:hover { background:#24362a; border-color:#66856d; }
+.settings-coming-soon {
+  flex-shrink:0; padding:6px 8px; border:1px solid #3b473e; border-radius:20px;
+  background:#202921; color:#a2b2a6; font-size:8px; font-weight:700; white-space:nowrap;
+}
+@media (max-width:520px) {
+  .settings-security-card { align-items:flex-start; flex-direction:column; }
+  .settings-security-card a { align-self:flex-start; }
+}

@@ -10,7 +10,6 @@ import {
   Globe2,
   GraduationCap,
   MessageSquare,
-  MoreHorizontal,
   Menu,
   Paperclip,
   Plus,
@@ -72,6 +71,8 @@ export default function Home() {
   const [showTools, setShowTools] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarSearchOpen, setSidebarSearchOpen] = useState(false);
+  const [sidebarSearchQuery, setSidebarSearchQuery] = useState("");
   const [controller, setController] = useState<AbortController | null>(null);
   const [settings, setSettings] = useState<FaruvoSettings>(DEFAULT_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -310,30 +311,44 @@ export default function Home() {
       {sidebarOpen && <button className="sidebar-backdrop" aria-label="Fechar menu" onClick={() => setSidebarOpen(false)} />}
       <aside className={`sidebar${sidebarOpen ? " sidebar-mobile-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
         <div className="brand-row">
-          <span>Faruvo</span>
-          <button className="icon-button sidebar-close" aria-label="Fechar menu" onClick={() => setSidebarOpen(false)}><X size={19} /></button>
+          <span className="brand-wordmark">Faruvo</span>
+          <div className="brand-actions">
+            <button className="icon-button sidebar-search-toggle" type="button" aria-label="Pesquisar conversas" title="Pesquisar conversas" onClick={() => setSidebarSearchOpen((value) => !value)}><Search size={19} /></button>
+            <button className="icon-button sidebar-close" aria-label="Fechar menu" onClick={() => setSidebarOpen(false)}><X size={19} /></button>
+          </div>
         </div>
+        {sidebarSearchOpen && (
+          <div className="sidebar-search-field">
+            <Search size={15} />
+            <input autoFocus value={sidebarSearchQuery} onChange={(event) => setSidebarSearchQuery(event.target.value)} placeholder="Buscar nesta conversa" aria-label="Buscar nesta conversa" />
+            <button type="button" aria-label="Fechar pesquisa" onClick={() => { setSidebarSearchOpen(false); setSidebarSearchQuery(""); }}><X size={14} /></button>
+          </div>
+        )}
 
-        <button className="new-chat" onClick={() => { setMessages([]); setEvents([]); setError(""); }}>
-          <Plus size={17} /> Nova conversa
+        <button className="new-chat" onClick={() => { setMessages([]); setEvents([]); setError(""); setSidebarSearchQuery(""); setSidebarOpen(false); }}>
+          <Plus size={16} /> Nova conversa
         </button>
 
         <nav className="main-nav" aria-label="Navegação principal">
           <button className={"nav-link" + (mode === "chat" ? " active" : "")} type="button" onClick={() => { setMode("chat"); setMessages([]); setEvents([]); setError(""); setSidebarOpen(false); }}><MessageSquare size={17} /> Chat</button>
-          <a className="nav-link" href="#"><Search size={17} /> Pesquisa</a>
           <button className={"nav-link" + (mode === "code" ? " active" : "")} type="button" onClick={() => { setMode("code"); setMessages([]); setEvents([]); setError(""); setSidebarOpen(false); }}><Code2 size={17} /> Code</button>
           <a className="nav-link" href="#"><FileText size={17} /> Arquivos</a>
           <a className="nav-link" href="/training"><GraduationCap size={17} /> AI Training</a>
         </nav>
 
+        <div className="pinned-section">
+          <span className="section-label">Fixados</span>
+          <p className="empty-recent">Fixe conversas importantes para encontrá-las rapidamente.</p>
+        </div>
+
         <div className="recent-section">
-          <span className="section-label">Recentes</span>
-          {messages.length > 0 ? (
-            <button className="recent-chat" title={messages.find((message) => message.role === "user")?.content}>
+          <span className="section-label">Chats</span>
+          {messages.length > 0 && (!sidebarSearchQuery || (messages.find((message) => message.role === "user")?.content || "").toLocaleLowerCase().includes(sidebarSearchQuery.toLocaleLowerCase())) ? (
+            <button className="recent-chat" title={messages.find((message) => message.role === "user")?.content} onClick={() => setSidebarOpen(false)}>
               {messages.find((message) => message.role === "user")?.content}
             </button>
           ) : (
-            <p className="empty-recent">Suas conversas aparecerão aqui.</p>
+            <p className="empty-recent">{sidebarSearchQuery ? "Nenhum chat encontrado." : "Suas conversas aparecerão aqui."}</p>
           )}
         </div>
 
@@ -488,7 +503,7 @@ export default function Home() {
         <header className="topbar">
           <button className="icon-button menu-toggle" aria-label="Abrir menu" onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setSidebarOpen(true); else setSidebarCollapsed((value) => !value); }}><Menu size={20} /></button>
           <button className="model-button">{mode === "code" ? "Faruvo Code" : "Faruvo"} <ChevronDown size={15} /></button>
-          <button className="icon-button" aria-label="Mais opções"><MoreHorizontal size={20} /></button>
+          <button className="icon-button topbar-search" type="button" aria-label="Pesquisar" title="Pesquisar" onClick={() => { setSidebarOpen(true); setSidebarSearchOpen(true); }}><Search size={19} /></button>
         </header>
 
         <div className="conversation">

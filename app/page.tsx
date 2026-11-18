@@ -23,6 +23,8 @@ import {
   UserRoundPlus,
   Check,
   SlidersHorizontal,
+  ShieldCheck,
+  ExternalLink,
 } from "lucide-react";
 import { LiveActivity } from "@/components/live-activity";
 import { ClarificationFormCard } from "@/components/clarification-form-card";
@@ -35,13 +37,13 @@ const starterIdeas = ["Explique um assunto de forma simples", "Ajude-me com um c
 
 type FaruvoSettings = {
   tone: "natural" | "formal" | "casual" | "technical";
-  emojis: boolean;
+  emojiFrequency: "none" | "balanced" | "frequent";
   instructions: string;
   detail: "concise" | "balanced" | "detailed";
   displayName: string;
 };
 type SavedAccount = { email: string; name: string; image?: string };
-const DEFAULT_SETTINGS: FaruvoSettings = { tone: "natural", emojis: true, instructions: "", detail: "balanced", displayName: "" };
+const DEFAULT_SETTINGS: FaruvoSettings = { tone: "natural", emojiFrequency: "balanced", instructions: "", detail: "balanced", displayName: "" };
 const accountKey = (email: string, suffix: string) => `faruvo:${suffix}:v1:${encodeURIComponent(email.toLowerCase())}`;
 
 function createMessage(role: ChatMessage["role"], content: string, sourcePrompt?: string): ChatMessage {
@@ -151,7 +153,7 @@ export default function Home() {
           mode,
           preferences: {
             tone: settings.tone,
-            emojis: settings.emojis,
+            emojiFrequency: settings.emojiFrequency,
             instructions: settings.instructions.slice(0, 200),
             detail: settings.detail,
           },
@@ -366,8 +368,13 @@ export default function Home() {
                     <option value="natural">Natural</option><option value="formal">Formal</option><option value="casual">Casual</option><option value="technical">Técnico</option>
                   </select>
                 </label>
-                <label className="settings-toggle"><span><strong>Uso de emojis</strong><small>Permitir emojis nas respostas quando fizer sentido.</small></span>
-                  <input type="checkbox" checked={settings.emojis} onChange={(event) => setSettings((current) => ({ ...current, emojis: event.target.checked }))} />
+                <label className="settings-field"><span>Frequência de emojis</span>
+                  <select value={settings.emojiFrequency} onChange={(event) => setSettings((current) => ({ ...current, emojiFrequency: event.target.value as FaruvoSettings["emojiFrequency"] }))}>
+                    <option value="none">Não usar</option>
+                    <option value="balanced">Moderado (recomendado)</option>
+                    <option value="frequent">Usar com frequência</option>
+                  </select>
+                  <small className="settings-help">No modo moderado, os emojis aparecem só quando combinam com a conversa, sem exagero.</small>
                 </label>
                 <label className="settings-field"><span>Nível de detalhe</span>
                   <select value={settings.detail} onChange={(event) => setSettings((current) => ({ ...current, detail: event.target.value as FaruvoSettings["detail"] }))}>
@@ -379,6 +386,21 @@ export default function Home() {
                   <small className="settings-counter">{settings.instructions.length}/200 caracteres</small>
                 </label>
                 <p className="settings-note">As instruções personalizam o estilo e o contexto. Elas não substituem as regras de segurança do Faruvo.</p>
+              </div>
+              <div className="settings-section">
+                <div className="settings-section-title"><ShieldCheck size={16} /><div><strong>Segurança</strong><small>Gerencie a proteção e o acesso à sua conta.</small></div></div>
+                <div className="settings-security-card">
+                  <div><strong>Senha da conta</strong><small>O Faruvo usa login do Google. Sua senha é gerenciada diretamente pelo Google e não fica armazenada aqui.</small></div>
+                  <a href="https://myaccount.google.com/security" target="_blank" rel="noreferrer">Gerenciar no Google <ExternalLink size={13} /></a>
+                </div>
+                <div className="settings-security-card">
+                  <div><strong>Verificação em duas etapas</strong><small>Em uma próxima atualização, você poderá confirmar o acesso com um código enviado ao seu e-mail.</small></div>
+                  <span className="settings-coming-soon">Em breve</span>
+                </div>
+                <div className="settings-security-card">
+                  <div><strong>Verificação por e-mail</strong><small>O envio de códigos de confirmação ainda não está disponível nesta versão.</small></div>
+                  <span className="settings-coming-soon">Em breve</span>
+                </div>
               </div>
               <div className="settings-section">
                 <div className="settings-section-title"><Settings size={16} /><div><strong>Conta e perfil</strong><small>Personalize como seu nome aparece neste dispositivo.</small></div></div>

@@ -141,7 +141,13 @@ export default function TrainingPage() {
   }, [datasetKey]);
 
   useEffect(() => {
-    if (loaded && loadedDatasetKey === datasetKey) localStorage.setItem(datasetKey, JSON.stringify(entries));
+    if (loaded && loadedDatasetKey === datasetKey) {
+      try {
+        localStorage.setItem(datasetKey, JSON.stringify(entries));
+      } catch {
+        setFeedback("Não foi possível salvar o Dataset. Verifique o espaço disponível neste navegador.");
+      }
+    }
   }, [entries, loaded, loadedDatasetKey, datasetKey]);
 
   useEffect(() => {

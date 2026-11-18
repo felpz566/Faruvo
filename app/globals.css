@@ -1025,3 +1025,31 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
   .settings-tab { gap:7px; font-size:9px; }
   .settings-tab svg { width:14px; height:14px; }
 }
+
+
+/* Sidebar refresh — personalidade própria do Faruvo */
+.brand-row { min-height: 35px; justify-content: space-between; padding: 0 5px 0 8px; }
+.brand-wordmark { font-size: 19px; font-weight: 700; letter-spacing: -.65px; }
+.brand-actions { display: flex; align-items: center; gap: 4px; }
+.sidebar-search-toggle { width: 34px; height: 34px; color: #aeb9b2; }
+.sidebar-search-toggle:hover { background: #242c28; color: #e1eee6; }
+.sidebar-search-field { display: flex; align-items: center; gap: 8px; margin: 12px 2px 0; padding: 9px 10px; border: 1px solid #354139; border-radius: 9px; background: #171d19; color: #8fa196; }
+.sidebar-search-field input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 11px; }
+.sidebar-search-field input::placeholder { color: #77847c; }
+.sidebar-search-field button { display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: #8e9a92; }
+.new-chat { justify-content: flex-start; width: fit-content; min-width: 0; height: 36px; margin: 19px 3px 17px; padding: 0 12px; border-color: #3d5549; background: #1d2b23; color: #dcebe1; border-radius: 8px; font-size: 12px; }
+.new-chat:hover { background: #26382d; border-color: #567460; }
+.main-nav { gap: 3px; }
+.nav-link { padding: 9px 11px; font-size: 12px; }
+.pinned-section { margin-top: 26px; display: grid; gap: 3px; }
+.recent-section { margin-top: 24px; min-height: 0; }
+.section-label { color: #8b9a90; text-transform: none; letter-spacing: .01em; font-size: 11px; font-weight: 650; padding-bottom: 7px; }
+.recent-chat { padding: 9px 10px; color: #b6c1ba; font-size: 11px; }
+.sidebar-bottom { border-top-color: #2d3831; }
+.topbar-search { margin-left: auto; color: #aab8af; }
+.topbar-search:hover { color: #e1eee6; background: #202923; }
+@media (max-width: 700px) {
+  .brand-row { min-height: 38px; }
+  .sidebar-search-toggle { width: 36px; height: 36px; }
+  .new-chat { margin-top: 17px; }
+}

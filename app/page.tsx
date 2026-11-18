@@ -503,7 +503,6 @@ export default function Home() {
         <header className="topbar">
           <button className="icon-button menu-toggle" aria-label="Abrir menu" onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setSidebarOpen(true); else setSidebarCollapsed((value) => !value); }}><Menu size={20} /></button>
           <button className="model-button">{mode === "code" ? "Faruvo Code" : "Faruvo"} <ChevronDown size={15} /></button>
-          <button className="icon-button topbar-search" type="button" aria-label="Pesquisar" title="Pesquisar" onClick={() => { setSidebarOpen(true); setSidebarSearchOpen(true); }}><Search size={19} /></button>
         </header>
 
         <div className="conversation">

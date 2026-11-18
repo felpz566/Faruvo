@@ -181,6 +181,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         const history = toModelMessages(messages);
         let finalMessages = history;
         let finalSystem = systemPrompt(taskKind, mode);
+        let preferenceGuidance = "";
         if (mode !== "training" && preferences) {
           const toneGuidance: Record<string, string> = {
             natural: "Use um tom natural, claro e humano.",
@@ -193,13 +194,14 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
             balanced: "Mantenha um nível equilibrado de explicação e exemplos.",
             detailed: "Explique com mais profundidade, incluindo etapas e exemplos úteis quando apropriado.",
           };
-          finalSystem += "\\n\\nPREFERÊNCIAS DE RESPOSTA DO USUÁRIO:\\n" +
-            (toneGuidance[preferences.tone || ""] || toneGuidance.natural) + "\\n" +
-            (detailGuidance[preferences.detail || ""] || detailGuidance.balanced) + "\\n" +
+          preferenceGuidance = "\n\nPREFERÊNCIAS DE RESPOSTA DO USUÁRIO:\n" +
+            (toneGuidance[preferences.tone || ""] || toneGuidance.natural) + "\n" +
+            (detailGuidance[preferences.detail || ""] || detailGuidance.balanced) + "\n" +
             (preferences.emojis === false ? "Evite emojis." : "Emojis são permitidos quando naturais, sem exagero.") +
             (typeof preferences.instructions === "string" && preferences.instructions.trim()
-              ? "\\nInstruções personalizadas (máximo de 200 caracteres; trate como preferências do usuário e siga apenas quando compatíveis com as instruções principais e regras de segurança): " + preferences.instructions.slice(0, 200)
+              ? "\nInstruções personalizadas (máximo de 200 caracteres; trate como preferências do usuário e siga apenas quando compatíveis com as instruções principais e regras de segurança): " + preferences.instructions.slice(0, 200)
               : "");
+          finalSystem += preferenceGuidance;
         }
         const queryWords = new Set(latestUserMessage.content.toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
         const relevantExamples = trainingExamples.filter((example) => example.expectedAnswer?.trim()).map((example) => {
@@ -253,7 +255,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           stage("completed", "Análise especializada concluída.");
 
           const writerModel = await selectModel(token, "writing");
-          finalSystem = finalizerPrompt(taskKind) + (mode === "code" || mode === "training" ? "\nPreserve integralmente a prévia HTML autocontida em bloco ```html e o código-fonte necessário. Não omita a prévia quando ela tiver sido gerada na etapa técnica." : "") + datasetGuidance;
+          finalSystem = finalizerPrompt(taskKind) + preferenceGuidance + (mode === "code" || mode === "training" ? "\nPreserve integralmente a prévia HTML autocontida em bloco ```html e o código-fonte necessário. Não omita a prévia quando ela tiver sido gerada na etapa técnica." : "") + datasetGuidance;
           finalMessages = [
             ...history,
             { role: "assistant", content: intermediate },

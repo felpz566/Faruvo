@@ -2,6 +2,7 @@
 
 import { ChangeEvent, FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { ArrowLeft, ArrowUp, Check, Download, FileText, GraduationCap, ImagePlus, Plus, Search, Trash2, Upload, X, Square } from "lucide-react";
 import { MarkdownContent } from "@/components/markdown-content";
 import { EvaluationCard } from "@/components/evaluation-card";
@@ -106,6 +107,8 @@ function readFileAsDataUrl(file: File): Promise<string> {
 }
 
 export default function TrainingPage() {
+  const { data: session } = useSession();
+  const datasetKey = session?.user?.email ? `faruvo:training-dataset:v1:${encodeURIComponent(session.user.email.toLowerCase())}` : DATASET_KEY;
   const [entries, setEntries] = useState<DatasetEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [search, setSearch] = useState("");
@@ -122,7 +125,7 @@ export default function TrainingPage() {
 
   useEffect(() => {
     try {
-      const parsed = JSON.parse(localStorage.getItem(DATASET_KEY) || "[]");
+      const parsed = JSON.parse(localStorage.getItem(datasetKey) || "[]");
       if (Array.isArray(parsed)) setEntries(parsed.map((item) => ({
         ...item,
         expectedAnswer: typeof item.expectedAnswer === "string" ? item.expectedAnswer : "",
@@ -136,7 +139,7 @@ export default function TrainingPage() {
   }, []);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(DATASET_KEY, JSON.stringify(entries));
+    if (loaded) localStorage.setItem(datasetKey, JSON.stringify(entries));
   }, [entries, loaded]);
 
   useEffect(() => {

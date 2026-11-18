@@ -73,14 +73,11 @@ export default function Home() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
-  const [accountDataLoaded, setAccountDataLoaded] = useState(false);
+  const [loadedAccountEmail, setLoadedAccountEmail] = useState("");
   const accountEmail = session?.user?.email?.toLowerCase() || "";
 
   useEffect(() => {
-    if (sessionStatus !== "authenticated" || !accountEmail) {
-      setAccountDataLoaded(true);
-      return;
-    }
+    if (sessionStatus !== "authenticated" || !accountEmail) return;
     try {
       const rawSettings = localStorage.getItem(accountKey(accountEmail, "settings"));
       const parsedSettings = rawSettings ? JSON.parse(rawSettings) as Partial<FaruvoSettings> : {};
@@ -99,19 +96,19 @@ export default function Home() {
       setSettings(DEFAULT_SETTINGS);
       setMessages([]);
     } finally {
-      setAccountDataLoaded(true);
+      setLoadedAccountEmail(accountEmail);
     }
   }, [accountEmail, sessionStatus, session?.user?.name, session?.user?.image]);
 
   useEffect(() => {
-    if (!accountDataLoaded || !accountEmail) return;
+    if (!accountEmail || loadedAccountEmail !== accountEmail) return;
     try {
       localStorage.setItem(accountKey(accountEmail, "settings"), JSON.stringify(settings));
       localStorage.setItem(accountKey(accountEmail, "messages"), JSON.stringify(messages));
     } catch {
       setError("Não foi possível salvar os dados neste navegador. Verifique o espaço disponível.");
     }
-  }, [accountDataLoaded, accountEmail, settings, messages]);
+  }, [loadedAccountEmail, accountEmail, settings, messages]);
 
   function updateActivity(event: ActivityEvent) {
     setEvents((current) => {

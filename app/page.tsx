@@ -75,6 +75,7 @@ export default function Home() {
   const [controller, setController] = useState<AbortController | null>(null);
   const [settings, setSettings] = useState<FaruvoSettings>(DEFAULT_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"personalization" | "security" | "account" | "privacy">("personalization");
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
@@ -338,29 +339,23 @@ export default function Home() {
 
         <div className="sidebar-bottom">
           <div className="profile-main-row">
-          <button
-            className="profile-button"
-            type="button"
-            onClick={() => { if (!session) void signIn("google", { callbackUrl: "/" }); else setProfileMenuOpen((value) => !value); }}
-            disabled={sessionStatus === "loading"}
-          >
-            <div className="avatar">{session?.user?.name?.slice(0, 1).toUpperCase() || "?"}</div>
-            <span className="profile-copy">
-              <strong>{settings.displayName || session?.user?.name || (sessionStatus === "loading" ? "Carregando..." : "Entrar com Google")}</strong>
-              <small>{session?.user?.email || "Acesse sua conta Faruvo"}</small>
-            </span>
-          </button>
-          {session && <button className="profile-settings" type="button" aria-label="Abrir configurações" title="Configurações" onClick={() => { setSettingsOpen(true); setProfileMenuOpen(false); }}>
-            <Settings size={16} />
-          </button>}
+            <button
+              className="profile-button"
+              type="button"
+              onClick={() => { if (!session) void signIn("google", { callbackUrl: "/" }); else { setProfileMenuOpen((value) => !value); setAccountMenuOpen(false); } }}
+              disabled={sessionStatus === "loading"}
+              aria-label="Abrir menu da conta"
+            >
+              {session?.user?.image ? <img className="avatar profile-avatar-image" src={session.user.image} alt="" /> : <div className="avatar">{session?.user?.name?.slice(0, 1).toUpperCase() || "?"}</div>}
+              <span className="profile-copy">
+                <strong>{settings.displayName || session?.user?.name || (sessionStatus === "loading" ? "Carregando..." : "Entrar com Google")}</strong>
+                <small>{session?.user?.email || "Acesse sua conta Faruvo"}</small>
+              </span>
+            </button>
+            {session && <button className="profile-settings" type="button" aria-label="Configurações" title="Configurações" onClick={() => { setSettingsTab("personalization"); setSettingsOpen(true); setProfileMenuOpen(false); }}>
+              <Settings size={17} />
+            </button>}
           </div>
-          {session && (
-            <div className="profile-actions-row">
-              <button className="profile-signout" type="button" onClick={() => { setProfileMenuOpen((value) => !value); setAccountMenuOpen(false); }}>
-                <MoreHorizontal size={15} /> Conta
-              </button>
-            </div>
-          )}
           {profileMenuOpen && session && (
             <div className="profile-popover">
               <button type="button" onClick={() => { setAccountMenuOpen(true); setProfileMenuOpen(false); }}>
@@ -408,8 +403,15 @@ export default function Home() {
               <div><span className="settings-eyebrow">SUA EXPERIÊNCIA</span><h2 id="settings-title">Configurações</h2></div>
               <button className="icon-button" type="button" aria-label="Fechar configurações" onClick={() => setSettingsOpen(false)}><X size={19} /></button>
             </header>
-            <div className="settings-content">
-              <div className="settings-section">
+            <div className="settings-layout">
+              <nav className="settings-tabs" aria-label="Seções das configurações">
+                <button type="button" className={"settings-tab" + (settingsTab === "personalization" ? " active" : "")} onClick={() => setSettingsTab("personalization")}><SlidersHorizontal size={16} /><span>Personalização</span></button>
+                <button type="button" className={"settings-tab" + (settingsTab === "security" ? " active" : "")} onClick={() => setSettingsTab("security")}><ShieldCheck size={16} /><span>Segurança</span></button>
+                <button type="button" className={"settings-tab" + (settingsTab === "account" ? " active" : "")} onClick={() => setSettingsTab("account")}><Settings size={16} /><span>Conta e perfil</span></button>
+                <button type="button" className={"settings-tab" + (settingsTab === "privacy" ? " active" : "")} onClick={() => setSettingsTab("privacy")}><Database size={16} /><span>Privacidade e dados</span></button>
+              </nav>
+              <div className="settings-content">
+                {settingsTab === "personalization" && <div className="settings-tab-panel"><div className="settings-section">
                 <div className="settings-section-title"><SlidersHorizontal size={16} /><div><strong>Personalização</strong><small>Defina como o Faruvo conversa com você.</small></div></div>
                 <label className="settings-field"><span>Tom de resposta</span>
                   <select value={settings.tone} onChange={(event) => setSettings((current) => ({ ...current, tone: event.target.value as FaruvoSettings["tone"] }))}>
@@ -434,8 +436,8 @@ export default function Home() {
                   <small className="settings-counter">{settings.instructions.length}/200 caracteres</small>
                 </label>
                 <p className="settings-note">As instruções personalizam o estilo e o contexto. Elas não substituem as regras de segurança do Faruvo.</p>
-              </div>
-              <div className="settings-section">
+</div></div>}
+                {settingsTab === "security" && <div className="settings-tab-panel"><div className="settings-section">
                 <div className="settings-section-title"><ShieldCheck size={16} /><div><strong>Segurança</strong><small>Gerencie a proteção e o acesso à sua conta.</small></div></div>
                 <div className="settings-security-card">
                   <div><strong>Senha da conta</strong><small>O Faruvo usa login do Google. Sua senha é gerenciada diretamente pelo Google e não fica armazenada aqui.</small></div>
@@ -449,15 +451,15 @@ export default function Home() {
                   <div><strong>Verificação por e-mail</strong><small>O envio de códigos de confirmação ainda não está disponível nesta versão.</small></div>
                   <span className="settings-coming-soon">Em breve</span>
                 </div>
-              </div>
-              <div className="settings-section">
+</div></div>}
+                {settingsTab === "account" && <div className="settings-tab-panel"><div className="settings-section">
                 <div className="settings-section-title"><Settings size={16} /><div><strong>Conta e perfil</strong><small>Personalize como seu nome aparece neste dispositivo.</small></div></div>
                 <label className="settings-field"><span>Nome de exibição</span>
                   <input value={settings.displayName} maxLength={40} onChange={(event) => setSettings((current) => ({ ...current, displayName: event.target.value }))} placeholder={session.user?.name || "Seu nome"} />
                 </label>
                 <div className="settings-account-email"><span>Conta Google</span><strong>{session.user?.email}</strong></div>
-              </div>
-              <div className="settings-section">
+</div></div>}
+                {settingsTab === "privacy" && <div className="settings-tab-panel"><div className="settings-section">
                 <div className="settings-section-title"><Database size={16} /><div><strong>Privacidade e dados</strong><small>Exporte ou apague os dados guardados neste navegador.</small></div></div>
                 <p className="settings-privacy-note">As conversas, preferências e o Dataset são armazenados localmente neste navegador e vinculados à conta conectada. Eles não são sincronizados entre dispositivos nesta versão. Os dados enviados ao servidor para gerar respostas seguem o processamento da solicitação.</p>
                 <div className="settings-security-card">
@@ -472,6 +474,7 @@ export default function Home() {
                   <div><strong>Excluir Dataset de treinamento</strong><small>Remove os exemplos aprovados desta conta neste navegador. O histórico de conversas será mantido.</small></div>
                   <button className="settings-data-action danger" type="button" onClick={deleteTrainingDataset}><Trash2 size={14} /> Excluir</button>
                 </div>
+</div></div>}
               </div>
             </div>
             <footer className="settings-footer">

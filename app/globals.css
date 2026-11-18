@@ -916,3 +916,13 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
 @media (prefers-reduced-motion:reduce) {
   .settings-overlay,.settings-dialog,.profile-popover,.account-switcher { animation:none; }
 }
+
+/* Final account menu placement */
+.sidebar { position:relative; }
+.profile-main-row { display:flex; align-items:center; gap:5px; }
+.profile-main-row .profile-button { flex:1; min-width:0; }
+.profile-main-row .profile-settings { flex:0 0 32px; margin:0 2px 0 0; }
+.account-switcher { left:calc(100% + 12px); right:auto; bottom:0; }
+@media (max-width:700px) {
+  .account-switcher { left:14px; right:14px; }
+}

@@ -19,6 +19,10 @@ import {
   Sparkles,
   Square,
   X,
+  Settings,
+  UserRoundPlus,
+  Check,
+  SlidersHorizontal,
 } from "lucide-react";
 import { LiveActivity } from "@/components/live-activity";
 import { ClarificationFormCard } from "@/components/clarification-form-card";
@@ -28,6 +32,17 @@ import type { ActivityEvent } from "@/types/activity";
 import type { ChatMessage, ChatStreamEvent, ClarificationForm } from "@/types/chat";
 
 const starterIdeas = ["Explique um assunto de forma simples", "Ajude-me com um código", "Crie ideias para um projeto", "Resuma um texto"];
+
+type FaruvoSettings = {
+  tone: "natural" | "formal" | "casual" | "technical";
+  emojis: boolean;
+  instructions: string;
+  detail: "concise" | "balanced" | "detailed";
+  displayName: string;
+};
+type SavedAccount = { email: string; name: string; image?: string };
+const DEFAULT_SETTINGS: FaruvoSettings = { tone: "natural", emojis: true, instructions: "", detail: "balanced", displayName: "" };
+const accountKey = (email: string, suffix: string) => `faruvo:${suffix}:v1:${encodeURIComponent(email.toLowerCase())}`;
 
 function createMessage(role: ChatMessage["role"], content: string, sourcePrompt?: string): ChatMessage {
   return {
@@ -53,6 +68,46 @@ export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [controller, setController] = useState<AbortController | null>(null);
+  const [settings, setSettings] = useState<FaruvoSettings>(DEFAULT_SETTINGS);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
+  const [accountDataLoaded, setAccountDataLoaded] = useState(false);
+  const accountEmail = session?.user?.email?.toLowerCase() || "";
+
+  useEffect(() => {
+    if (sessionStatus !== "authenticated" || !accountEmail) {
+      setAccountDataLoaded(true);
+      return;
+    }
+    try {
+      const rawSettings = localStorage.getItem(accountKey(accountEmail, "settings"));
+      const parsedSettings = rawSettings ? JSON.parse(rawSettings) as Partial<FaruvoSettings> : {};
+      setSettings({ ...DEFAULT_SETTINGS, ...parsedSettings, instructions: typeof parsedSettings.instructions === "string" ? parsedSettings.instructions.slice(0, 200) : "" });
+      const rawMessages = localStorage.getItem(accountKey(accountEmail, "messages"));
+      const parsedMessages = rawMessages ? JSON.parse(rawMessages) : [];
+      setMessages(Array.isArray(parsedMessages) ? parsedMessages : []);
+      const rawAccounts = localStorage.getItem("faruvo:saved-google-accounts:v1");
+      const accounts = rawAccounts ? JSON.parse(rawAccounts) : [];
+      const nextAccounts: SavedAccount[] = Array.isArray(accounts) ? accounts.filter((item) => item && typeof item.email === "string") : [];
+      const current = { email: accountEmail, name: session?.user?.name || accountEmail, image: session?.user?.image || undefined };
+      const merged = [current, ...nextAccounts.filter((item) => item.email.toLowerCase() !== accountEmail)];
+      setSavedAccounts(merged);
+      localStorage.setItem("faruvo:saved-google-accounts:v1", JSON.stringify(merged));
+    } catch {
+      setSettings(DEFAULT_SETTINGS);
+      setMessages([]);
+    } finally {
+      setAccountDataLoaded(true);
+    }
+  }, [accountEmail, sessionStatus, session?.user?.name, session?.user?.image]);
+
+  useEffect(() => {
+    if (!accountDataLoaded || !accountEmail) return;
+    localStorage.setItem(accountKey(accountEmail, "settings"), JSON.stringify(settings));
+    localStorage.setItem(accountKey(accountEmail, "messages"), JSON.stringify(messages));
+  }, [accountDataLoaded, accountEmail, settings, messages]);
 
   function updateActivity(event: ActivityEvent) {
     setEvents((current) => {
@@ -93,9 +148,15 @@ export default function Home() {
         body: JSON.stringify({
           messages: nextMessages,
           mode,
+          preferences: {
+            tone: settings.tone,
+            emojis: settings.emojis,
+            instructions: settings.instructions.slice(0, 200),
+            detail: settings.detail,
+          },
           trainingExamples: (() => {
             try {
-              const parsed = JSON.parse(localStorage.getItem("faruvo:training-dataset:v1") || "[]");
+              const parsed = JSON.parse(localStorage.getItem(accountEmail ? accountKey(accountEmail, "training-dataset") : "faruvo:training-dataset:v1") || "[]");
               if (!Array.isArray(parsed)) return [];
               const words = new Set(text.toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
               return parsed
@@ -228,23 +289,109 @@ export default function Home() {
           <button
             className="profile-button"
             type="button"
-            onClick={() => { if (!session) void signIn("google", { callbackUrl: "/" }); }}
+            onClick={() => { if (!session) void signIn("google", { callbackUrl: "/" }); else setProfileMenuOpen((value) => !value); }}
             disabled={sessionStatus === "loading"}
           >
             <div className="avatar">{session?.user?.name?.slice(0, 1).toUpperCase() || "?"}</div>
             <span className="profile-copy">
-              <strong>{session?.user?.name || (sessionStatus === "loading" ? "Carregando..." : "Entrar com Google")}</strong>
+              <strong>{settings.displayName || session?.user?.name || (sessionStatus === "loading" ? "Carregando..." : "Entrar com Google")}</strong>
               <small>{session?.user?.email || "Acesse sua conta Faruvo"}</small>
             </span>
           </button>
           {session && (
-            <button className="profile-signout" type="button" onClick={() => void signOut({ callbackUrl: "/" })}>
-              <LogOut size={15} /> Sair da conta
-            </button>
+            <div className="profile-actions-row">
+              <button className="profile-signout" type="button" onClick={() => { setProfileMenuOpen((value) => !value); setAccountMenuOpen(false); }}>
+                <MoreHorizontal size={15} /> Conta
+              </button>
+              <button className="profile-settings" type="button" aria-label="Abrir configurações" title="Configurações" onClick={() => { setSettingsOpen(true); setProfileMenuOpen(false); }}>
+                <Settings size={16} />
+              </button>
+            </div>
+          )}
+          {profileMenuOpen && session && (
+            <div className="profile-popover">
+              <button type="button" onClick={() => { setAccountMenuOpen(true); setProfileMenuOpen(false); }}>
+                <UserRoundPlus size={15} /> Trocar de conta
+              </button>
+              <button type="button" onClick={() => void signOut({ callbackUrl: "/" })}>
+                <LogOut size={15} /> Sair da conta
+              </button>
+            </div>
+          )}
+          {accountMenuOpen && session && (
+            <div className="account-switcher">
+              <div className="account-switcher-heading">
+                <strong>Suas contas</strong>
+                <button type="button" aria-label="Fechar" onClick={() => setAccountMenuOpen(false)}><X size={15} /></button>
+              </div>
+              {savedAccounts.map((account) => (
+                <button className="account-switcher-item" type="button" key={account.email} onClick={() => {
+                  if (account.email.toLowerCase() === accountEmail) { setAccountMenuOpen(false); return; }
+                  void (async () => {
+                    await signOut({ redirect: false });
+                    await signIn("google", { callbackUrl: "/", prompt: "select_account", login_hint: account.email });
+                  })();
+                }}>
+                  <span className="avatar">{account.name.slice(0, 1).toUpperCase()}</span>
+                  <span><strong>{account.name}</strong><small>{account.email}</small></span>
+                  {account.email.toLowerCase() === accountEmail && <Check size={15} />}
+                </button>
+              ))}
+              <button className="account-add" type="button" onClick={() => {
+                setAccountMenuOpen(false);
+                void signIn("google", { callbackUrl: "/", prompt: "select_account" });
+              }}>
+                <UserRoundPlus size={16} /> Adicionar conta
+              </button>
+            </div>
           )}
         </div>
       </aside>
 
+      {settingsOpen && session && (
+        <div className="settings-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
+          <section className="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+            <header className="settings-header">
+              <div><span className="settings-eyebrow">SUA EXPERIÊNCIA</span><h2 id="settings-title">Configurações</h2></div>
+              <button className="icon-button" type="button" aria-label="Fechar configurações" onClick={() => setSettingsOpen(false)}><X size={19} /></button>
+            </header>
+            <div className="settings-content">
+              <div className="settings-section">
+                <div className="settings-section-title"><SlidersHorizontal size={16} /><div><strong>Personalização</strong><small>Defina como o Faruvo conversa com você.</small></div></div>
+                <label className="settings-field"><span>Tom de resposta</span>
+                  <select value={settings.tone} onChange={(event) => setSettings((current) => ({ ...current, tone: event.target.value as FaruvoSettings["tone"] }))}>
+                    <option value="natural">Natural</option><option value="formal">Formal</option><option value="casual">Casual</option><option value="technical">Técnico</option>
+                  </select>
+                </label>
+                <label className="settings-toggle"><span><strong>Uso de emojis</strong><small>Permitir emojis nas respostas quando fizer sentido.</small></span>
+                  <input type="checkbox" checked={settings.emojis} onChange={(event) => setSettings((current) => ({ ...current, emojis: event.target.checked }))} />
+                </label>
+                <label className="settings-field"><span>Nível de detalhe</span>
+                  <select value={settings.detail} onChange={(event) => setSettings((current) => ({ ...current, detail: event.target.value as FaruvoSettings["detail"] }))}>
+                    <option value="concise">Mais direto</option><option value="balanced">Equilibrado</option><option value="detailed">Detalhado</option>
+                  </select>
+                </label>
+                <label className="settings-field"><span>Instruções personalizadas</span>
+                  <textarea value={settings.instructions} maxLength={200} onChange={(event) => setSettings((current) => ({ ...current, instructions: event.target.value.slice(0, 200) }))} placeholder="Ex.: Prefiro respostas em português e exemplos práticos." rows={3} />
+                  <small className="settings-counter">{settings.instructions.length}/200 caracteres</small>
+                </label>
+                <p className="settings-note">As instruções personalizam o estilo e o contexto. Elas não substituem as regras de segurança do Faruvo.</p>
+              </div>
+              <div className="settings-section">
+                <div className="settings-section-title"><Settings size={16} /><div><strong>Conta e perfil</strong><small>Personalize como seu nome aparece neste dispositivo.</small></div></div>
+                <label className="settings-field"><span>Nome de exibição</span>
+                  <input value={settings.displayName} maxLength={40} onChange={(event) => setSettings((current) => ({ ...current, displayName: event.target.value }))} placeholder={session.user?.name || "Seu nome"} />
+                </label>
+                <div className="settings-account-email"><span>Conta Google</span><strong>{session.user?.email}</strong></div>
+              </div>
+            </div>
+            <footer className="settings-footer">
+              <span>Salvo automaticamente nesta conta e neste navegador.</span>
+              <button type="button" onClick={() => setSettingsOpen(false)}>Concluir</button>
+            </footer>
+          </section>
+        </div>
+      )}
       <section className="chat-area">
         <header className="topbar">
           <button className="icon-button menu-toggle" aria-label="Abrir menu" onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setSidebarOpen(true); else setSidebarCollapsed((value) => !value); }}><Menu size={20} /></button>

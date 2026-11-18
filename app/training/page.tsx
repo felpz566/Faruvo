@@ -111,6 +111,7 @@ export default function TrainingPage() {
   const datasetKey = session?.user?.email ? `faruvo:training-dataset:v1:${encodeURIComponent(session.user.email.toLowerCase())}` : DATASET_KEY;
   const [entries, setEntries] = useState<DatasetEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [loadedDatasetKey, setLoadedDatasetKey] = useState("");
   const [search, setSearch] = useState("");
   const [messages, setMessages] = useState<TrainingMessage[]>([]);
   const [input, setInput] = useState("");
@@ -135,12 +136,13 @@ export default function TrainingPage() {
       setFeedback("Não foi possível ler o Dataset salvo neste navegador.");
     } finally {
       setLoaded(true);
+      setLoadedDatasetKey(datasetKey);
     }
-  }, []);
+  }, [datasetKey]);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(datasetKey, JSON.stringify(entries));
-  }, [entries, loaded]);
+    if (loaded && loadedDatasetKey === datasetKey) localStorage.setItem(datasetKey, JSON.stringify(entries));
+  }, [entries, loaded, loadedDatasetKey, datasetKey]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });

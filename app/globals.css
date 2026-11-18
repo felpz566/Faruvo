@@ -952,3 +952,25 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
   .settings-security-card { align-items:flex-start; flex-direction:column; }
   .settings-security-card a { align-self:flex-start; }
 }
+
+
+/* Privacy and personal data controls */
+.settings-privacy-note {
+  margin: 0 0 12px; padding: 11px 12px; border: 1px solid #2d3c32;
+  border-radius: 9px; background: #151e18; color: #91a095;
+  font-size: 9px; line-height: 1.7;
+}
+.settings-data-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  flex-shrink: 0; min-height: 32px; padding: 0 10px;
+  border: 1px solid #405847; border-radius: 8px; background: #1d2b21;
+  color: #c5e0cc; font-size: 9px; white-space: nowrap;
+}
+.settings-data-action:hover { background: #293b2e; border-color: #66856d; }
+.settings-data-action.danger {
+  border-color: #61413b; background: #2a1d1a; color: #e5b7ad;
+}
+.settings-data-action.danger:hover { background: #3a2521; border-color: #986257; }
+@media (max-width: 520px) {
+  .settings-security-card .settings-data-action { align-self: flex-start; }
+}

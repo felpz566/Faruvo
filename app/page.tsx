@@ -25,6 +25,9 @@ import {
   SlidersHorizontal,
   ShieldCheck,
   ExternalLink,
+  Download,
+  Trash2,
+  Database,
 } from "lucide-react";
 import { LiveActivity } from "@/components/live-activity";
 import { ClarificationFormCard } from "@/components/clarification-form-card";
@@ -256,6 +259,51 @@ export default function Home() {
     }
   }
 
+  function exportPersonalData() {
+    const datasetKey = accountKey(accountEmail, "training-dataset");
+    let dataset: unknown[] = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem(datasetKey) || "[]");
+      if (Array.isArray(parsed)) dataset = parsed;
+    } catch { /* Exporta os demais dados mesmo se o Dataset estiver inválido. */ }
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      account: { email: accountEmail, name: session?.user?.name || null },
+      storage: "localStorage deste navegador",
+      settings,
+      conversations: messages,
+      trainingDataset: dataset,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "faruvo-dados-pessoais.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function deleteConversationHistory() {
+    if (!window.confirm("Excluir o histórico de conversas desta conta neste navegador? Esta ação não pode ser desfeita.")) return;
+    setMessages([]);
+    setEvents([]);
+    setPendingForm(null);
+    setError("");
+    try { localStorage.removeItem(accountKey(accountEmail, "messages")); }
+    catch { setError("Não foi possível excluir o histórico salvo neste navegador."); }
+  }
+
+  function deleteTrainingDataset() {
+    if (!window.confirm("Excluir todos os exemplos do Dataset desta conta neste navegador? Esta ação não pode ser desfeita.")) return;
+    try {
+      localStorage.removeItem(accountKey(accountEmail, "training-dataset"));
+      setError("");
+      window.alert("Dataset local excluído. Se a página AI Training estiver aberta, atualize-a para refletir a alteração.");
+    } catch {
+      setError("Não foi possível excluir o Dataset deste navegador.");
+    }
+  }
+
   return (
     <main className="app-shell">
       {sidebarOpen && <button className="sidebar-backdrop" aria-label="Fechar menu" onClick={() => setSidebarOpen(false)} />}
@@ -408,6 +456,22 @@ export default function Home() {
                   <input value={settings.displayName} maxLength={40} onChange={(event) => setSettings((current) => ({ ...current, displayName: event.target.value }))} placeholder={session.user?.name || "Seu nome"} />
                 </label>
                 <div className="settings-account-email"><span>Conta Google</span><strong>{session.user?.email}</strong></div>
+              </div>
+              <div className="settings-section">
+                <div className="settings-section-title"><Database size={16} /><div><strong>Privacidade e dados</strong><small>Exporte ou apague os dados guardados neste navegador.</small></div></div>
+                <p className="settings-privacy-note">As conversas, preferências e o Dataset são armazenados localmente neste navegador e vinculados à conta conectada. Eles não são sincronizados entre dispositivos nesta versão. Os dados enviados ao servidor para gerar respostas seguem o processamento da solicitação.</p>
+                <div className="settings-security-card">
+                  <div><strong>Exportar meus dados</strong><small>Baixe um arquivo JSON com suas configurações, conversas e exemplos do Dataset desta conta.</small></div>
+                  <button className="settings-data-action" type="button" onClick={exportPersonalData}><Download size={14} /> Exportar</button>
+                </div>
+                <div className="settings-security-card">
+                  <div><strong>Excluir histórico de conversas</strong><small>Apaga as conversas salvas localmente para esta conta. Suas configurações e o Dataset serão mantidos.</small></div>
+                  <button className="settings-data-action danger" type="button" onClick={deleteConversationHistory}><Trash2 size={14} /> Excluir</button>
+                </div>
+                <div className="settings-security-card">
+                  <div><strong>Excluir Dataset de treinamento</strong><small>Remove os exemplos aprovados desta conta neste navegador. O histórico de conversas será mantido.</small></div>
+                  <button className="settings-data-action danger" type="button" onClick={deleteTrainingDataset}><Trash2 size={14} /> Excluir</button>
+                </div>
               </div>
             </div>
             <footer className="settings-footer">

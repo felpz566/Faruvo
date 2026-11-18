@@ -14,6 +14,8 @@ import {
   Paperclip,
   Plus,
   Search,
+  Pin,
+  PinOff,
   LogOut,
   Sparkles,
   Square,
@@ -73,6 +75,7 @@ export default function Home() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarSearchOpen, setSidebarSearchOpen] = useState(false);
   const [sidebarSearchQuery, setSidebarSearchQuery] = useState("");
+  const [pinnedChat, setPinnedChat] = useState(false);
   const [controller, setController] = useState<AbortController | null>(null);
   const [settings, setSettings] = useState<FaruvoSettings>(DEFAULT_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -89,6 +92,7 @@ export default function Home() {
       const rawSettings = localStorage.getItem(accountKey(accountEmail, "settings"));
       const parsedSettings = rawSettings ? JSON.parse(rawSettings) as Partial<FaruvoSettings> : {};
       setSettings({ ...DEFAULT_SETTINGS, ...parsedSettings, instructions: typeof parsedSettings.instructions === "string" ? parsedSettings.instructions.slice(0, 200) : "" });
+      setPinnedChat(localStorage.getItem(accountKey(accountEmail, "pinned-chat")) === "true");
       const rawMessages = localStorage.getItem(accountKey(accountEmail, "messages"));
       const parsedMessages = rawMessages ? JSON.parse(rawMessages) : [];
       setMessages(Array.isArray(parsedMessages) ? parsedMessages : []);
@@ -112,10 +116,11 @@ export default function Home() {
     try {
       localStorage.setItem(accountKey(accountEmail, "settings"), JSON.stringify(settings));
       localStorage.setItem(accountKey(accountEmail, "messages"), JSON.stringify(messages));
+      localStorage.setItem(accountKey(accountEmail, "pinned-chat"), String(pinnedChat));
     } catch {
       setError("Não foi possível salvar os dados neste navegador. Verifique o espaço disponível.");
     }
-  }, [loadedAccountEmail, accountEmail, settings, messages]);
+  }, [loadedAccountEmail, accountEmail, settings, messages, pinnedChat]);
 
   function updateActivity(event: ActivityEvent) {
     setEvents((current) => {
@@ -312,10 +317,7 @@ export default function Home() {
       <aside className={`sidebar${sidebarOpen ? " sidebar-mobile-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
         <div className="brand-row">
           <span className="brand-wordmark">Faruvo</span>
-          <div className="brand-actions">
-            <button className="icon-button sidebar-search-toggle" type="button" aria-label="Pesquisar conversas" title="Pesquisar conversas" onClick={() => setSidebarSearchOpen((value) => !value)}><Search size={19} /></button>
-            <button className="icon-button sidebar-close" aria-label="Fechar menu" onClick={() => setSidebarOpen(false)}><X size={19} /></button>
-          </div>
+          <button className="icon-button sidebar-search-toggle" type="button" aria-label="Pesquisar conversas" title="Pesquisar conversas" onClick={() => setSidebarSearchOpen((value) => !value)}><Search size={19} /></button>
         </div>
         {sidebarSearchOpen && (
           <div className="sidebar-search-field">
@@ -336,17 +338,29 @@ export default function Home() {
           <a className="nav-link" href="/training"><GraduationCap size={17} /> AI Training</a>
         </nav>
 
-        <div className="pinned-section">
-          <span className="section-label">Fixados</span>
-          <p className="empty-recent">Fixe conversas importantes para encontrá-las rapidamente.</p>
-        </div>
+        {pinnedChat && messages.length > 0 && (
+          <div className="pinned-section">
+            <span className="section-label">Fixados</span>
+            <div className="recent-chat-row">
+              <button className="recent-chat" title={messages.find((message) => message.role === "user")?.content} onClick={() => setSidebarOpen(false)}>
+                {messages.find((message) => message.role === "user")?.content || "Nova conversa"}
+              </button>
+              <button className="recent-pin-toggle" type="button" title="Desafixar conversa" aria-label="Desafixar conversa" onClick={() => setPinnedChat(false)}><PinOff size={14} /></button>
+            </div>
+          </div>
+        )}
 
         <div className="recent-section">
           <span className="section-label">Chats</span>
           {messages.length > 0 && (!sidebarSearchQuery || (messages.find((message) => message.role === "user")?.content || "").toLocaleLowerCase().includes(sidebarSearchQuery.toLocaleLowerCase())) ? (
-            <button className="recent-chat" title={messages.find((message) => message.role === "user")?.content} onClick={() => setSidebarOpen(false)}>
-              {messages.find((message) => message.role === "user")?.content}
-            </button>
+            <div className="recent-chat-row">
+              <button className="recent-chat" title={messages.find((message) => message.role === "user")?.content} onClick={() => setSidebarOpen(false)}>
+                {messages.find((message) => message.role === "user")?.content}
+              </button>
+              <button className="recent-pin-toggle" type="button" title={pinnedChat ? "Desafixar conversa" : "Fixar conversa"} aria-label={pinnedChat ? "Desafixar conversa" : "Fixar conversa"} onClick={() => setPinnedChat((value) => !value)}>
+                {pinnedChat ? <PinOff size={14} /> : <Pin size={14} />}
+              </button>
+            </div>
           ) : (
             <p className="empty-recent">{sidebarSearchQuery ? "Nenhum chat encontrado." : "Suas conversas aparecerão aqui."}</p>
           )}

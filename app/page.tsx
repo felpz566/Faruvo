@@ -105,8 +105,12 @@ export default function Home() {
 
   useEffect(() => {
     if (!accountDataLoaded || !accountEmail) return;
-    localStorage.setItem(accountKey(accountEmail, "settings"), JSON.stringify(settings));
-    localStorage.setItem(accountKey(accountEmail, "messages"), JSON.stringify(messages));
+    try {
+      localStorage.setItem(accountKey(accountEmail, "settings"), JSON.stringify(settings));
+      localStorage.setItem(accountKey(accountEmail, "messages"), JSON.stringify(messages));
+    } catch {
+      setError("Não foi possível salvar os dados neste navegador. Verifique o espaço disponível.");
+    }
   }, [accountDataLoaded, accountEmail, settings, messages]);
 
   function updateActivity(event: ActivityEvent) {

@@ -408,10 +408,13 @@ export default function Home() {
   function deleteConversationHistory() {
     if (!window.confirm("Excluir o histórico de conversas desta conta neste navegador? Esta ação não pode ser desfeita.")) return;
     setMessages([]);
+    setChatHistory([]);
+    setActiveChatId(crypto.randomUUID());
+    setReadOnly(false);
     setEvents([]);
     setPendingForm(null);
     setError("");
-    try { localStorage.removeItem(accountKey(accountEmail, "messages")); }
+    try { localStorage.removeItem(accountKey(accountEmail, "messages")); localStorage.removeItem(accountKey(accountEmail, "chats")); }
     catch { setError("Não foi possível excluir o histórico salvo neste navegador."); }
   }
 
@@ -733,13 +736,14 @@ export default function Home() {
 
           <div className="composer-wrap">
             <form className={"composer" + (readOnly ? " composer-readonly" : "")} onSubmit={sendMessage}>
+              {readOnly && <div className="readonly-banner"><Archive size={14} /> Conversa arquivada · Somente leitura</div>}
               <textarea
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
                 onKeyDown={handleComposerKeyDown}
                 placeholder={readOnly ? "Esta conversa está arquivada e não aceita novas mensagens." : mode === "code" ? "Descreva o que deseja programar ou projetar..." : "Envie uma mensagem ao Faruvo..."}
                 rows={2}
-                disabled={running}
+                disabled={running || readOnly}
               />
               {!readOnly && <div className="composer-toolbar">
                 <div className="composer-actions">

@@ -1432,3 +1432,49 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   }
   .starter-arrow { opacity: .55; transform: none; }
 }
+
+
+/* Complex-task progress: flat steps above the assistant response */
+.activity-steps {
+  display: grid;
+  gap: 11px;
+  width: 100%;
+  margin: 0 0 23px;
+  padding: 2px 0 0 1px;
+  list-style: none;
+}
+.activity-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  color: #bfc1b7;
+}
+.activity-step-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 19px;
+  flex: 0 0 18px;
+  margin-top: 1px;
+  color: #aeb2a3;
+}
+.activity-step.completed .activity-step-icon { color: #aebda5; }
+.activity-step.failed .activity-step-icon { color: #d39b8f; }
+.activity-step-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.activity-step-title {
+  color: #d5d6cd;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.activity-step-detail {
+  color: #898b81;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.activity-step.running .activity-step-title { color: #eeefe8; }

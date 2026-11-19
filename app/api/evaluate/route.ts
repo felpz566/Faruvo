@@ -8,6 +8,10 @@ export const dynamic = "force-dynamic";
 export async function POST(request: NextRequest) {
   const session = await auth();
   if (!session?.user) return Response.json({ error: "Entre na sua conta para usar o Faruvo." }, { status: 401 });
+  const trainingAdmins = new Set(["felipe.anastacio1904@gmail.com","felipinho.anastacio13@gmail.com"]);
+  if (!trainingAdmins.has(session.user.email?.trim().toLowerCase() || "")) {
+    return Response.json({ error: "A avaliação do AI Training é exclusiva para administradores autorizados." }, { status: 403 });
+  }
 
   const token = process.env.OPEN_ROUTER_TOKEN;
   if (!token) return Response.json({ error: "OPEN_ROUTER_TOKEN não configurado." }, { status: 503 });

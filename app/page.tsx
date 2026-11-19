@@ -552,6 +552,9 @@ export default function Home() {
                     ) : null}
                   </div>
                 </article>
+                {message.role === "user" && message.id === [...messages].reverse().find((item) => item.role === "user")?.id && (
+                  <LiveActivity events={events} />
+                )}
               ))}
             </div>
           )}
@@ -580,12 +583,6 @@ export default function Home() {
                 void sendMessageText(consolidatedPrompt);
               }}
             />
-          )}
-
-          {events.length > 0 && (
-            <div className="activity-wrap">
-              <LiveActivity events={events} />
-            </div>
           )}
 
           {error && (

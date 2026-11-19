@@ -12,6 +12,47 @@ const MAX_MESSAGES = 40;
 const MAX_MESSAGE_LENGTH = 24_000;
 const MAX_TRAINING_EXAMPLES = 40;
 const MAX_ATTACHMENTS_PER_MESSAGE = 16;
+const MAX_REQUEST_BYTES = 8 * 1024 * 1024;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 20;
+
+// Best-effort per-instance protection. Use an edge/WAF or shared store for global limits.
+const requestWindows = new Map<string, { count: number; resetAt: number }>();
+
+function isRateLimited(userId: string) {
+  const now = Date.now();
+  const current = requestWindows.get(userId);
+  if (!current || current.resetAt <= now) {
+    requestWindows.set(userId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    if (requestWindows.size > 5_000) {
+      for (const [key, value] of requestWindows) if (value.resetAt <= now) requestWindows.delete(key);
+    }
+    return false;
+  }
+  current.count += 1;
+  return current.count > RATE_LIMIT_MAX_REQUESTS;
+}
+
+async function readLimitedJson(request: NextRequest): Promise<{ value?: unknown; tooLarge?: boolean }> {
+  const reader = request.body?.getReader();
+  if (!reader) return { value: {} };
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_REQUEST_BYTES) {
+      await reader.cancel();
+      return { tooLarge: true };
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return { value: JSON.parse(new TextDecoder().decode(bytes)) };
+}
 
 function isValidAttachment(value: unknown) {
   if (!value || typeof value !== "object") return false;

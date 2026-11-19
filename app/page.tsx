@@ -533,7 +533,7 @@ export default function Home() {
               <p>{mode === "code" ? "Programação, arquitetura, interfaces e protótipos interativos." : "Escolha uma ideia para começar ou escreva sua própria mensagem."}</p>
               <div className="starter-ideas" aria-label="Sugestões para começar">
                 {starterIdeas.map((idea) => (
-                  <button key={idea.label} type="button" onClick={() => setPrompt(idea.label)}>
+                  <button key={idea.label} type="button" onClick={() => { setPrompt(idea.label); void sendMessageText(idea.label); }}>
                     <span className="starter-emoji" aria-hidden="true">{idea.emoji}</span>
                     <span>{idea.label}</span>
                     <span className="starter-arrow" aria-hidden="true">↗</span>

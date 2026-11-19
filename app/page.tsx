@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useEffect, useState } from "react";
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
 import {
   ArrowUp,
@@ -30,6 +30,9 @@ import {
   Download,
   Trash2,
   Database,
+  Archive,
+  MoreHorizontal,
+  Pencil,
 } from "lucide-react";
 import { LiveActivity } from "@/components/live-activity";
 import { ClarificationFormCard } from "@/components/clarification-form-card";
@@ -53,6 +56,7 @@ type FaruvoSettings = {
   displayName: string;
 };
 type SavedAccount = { email: string; name: string; image?: string };
+type SavedConversation = { id: string; title: string; messages: ChatMessage[]; archived: boolean; updatedAt: number; mode: "chat" | "code"; customTitle?: boolean };
 const DEFAULT_SETTINGS: FaruvoSettings = { tone: "natural", emojiFrequency: "balanced", instructions: "", detail: "balanced", displayName: "" };
 const accountKey = (email: string, suffix: string) => `faruvo:${suffix}:v1:${encodeURIComponent(email.toLowerCase())}`;
 
@@ -72,6 +76,13 @@ export default function Home() {
   const [mode, setMode] = useState<"chat" | "code">("chat");
   useEffect(() => { setMode(new URLSearchParams(window.location.search).get("mode") === "code" ? "code" : "chat"); }, []);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [chatHistory, setChatHistory] = useState<SavedConversation[]>([]);
+  const [activeChatId, setActiveChatId] = useState("current");
+  const [readOnly, setReadOnly] = useState(false);
+  const [contextMenuChatId, setContextMenuChatId] = useState<string | null>(null);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [showDeleteArchivedConfirm, setShowDeleteArchivedConfirm] = useState(false);
+  const [confirmDeleteArchived, setConfirmDeleteArchived] = useState(false);
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
@@ -85,7 +96,7 @@ export default function Home() {
   const [controller, setController] = useState<AbortController | null>(null);
   const [settings, setSettings] = useState<FaruvoSettings>(DEFAULT_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<"personalization" | "security" | "account" | "privacy">("personalization");
+  const [settingsTab, setSettingsTab] = useState<"personalization" | "security" | "account" | "privacy" | "archived">("personalization");
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
@@ -99,9 +110,34 @@ export default function Home() {
       const parsedSettings = rawSettings ? JSON.parse(rawSettings) as Partial<FaruvoSettings> : {};
       setSettings({ ...DEFAULT_SETTINGS, ...parsedSettings, instructions: typeof parsedSettings.instructions === "string" ? parsedSettings.instructions.slice(0, 200) : "" });
       setPinnedChat(localStorage.getItem(accountKey(accountEmail, "pinned-chat")) === "true");
+      const rawChats = localStorage.getItem(accountKey(accountEmail, "chats"));
+      const parsedChats = rawChats ? JSON.parse(rawChats) : [];
+      const validChats: SavedConversation[] = Array.isArray(parsedChats)
+        ? parsedChats.filter((chat) => chat && typeof chat.id === "string" && Array.isArray(chat.messages))
+        : [];
       const rawMessages = localStorage.getItem(accountKey(accountEmail, "messages"));
       const parsedMessages = rawMessages ? JSON.parse(rawMessages) : [];
-      setMessages(Array.isArray(parsedMessages) ? parsedMessages : []);
+      if (validChats.length > 0) {
+        setChatHistory(validChats);
+        const latestChat = [...validChats].filter((chat) => !chat.archived).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+        if (latestChat) {
+          setActiveChatId(latestChat.id);
+          setMessages(latestChat.messages);
+          setMode(latestChat.mode || "chat");
+        } else {
+          setMessages([]);
+          setActiveChatId(crypto.randomUUID());
+        }
+      } else {
+        const legacyMessages = Array.isArray(parsedMessages) ? parsedMessages : [];
+        const legacyId = crypto.randomUUID();
+        setMessages(legacyMessages);
+        setActiveChatId(legacyId);
+        if (legacyMessages.length > 0) {
+          const firstUser = legacyMessages.find((message: ChatMessage) => message.role === "user");
+          setChatHistory([{ id: legacyId, title: firstUser?.content.slice(0, 64) || "Conversa anterior", messages: legacyMessages, archived: false, updatedAt: Date.now(), mode: "chat" }]);
+        }
+      }
       const rawAccounts = localStorage.getItem("faruvo:saved-google-accounts:v1");
       const accounts = rawAccounts ? JSON.parse(rawAccounts) : [];
       const nextAccounts: SavedAccount[] = Array.isArray(accounts) ? accounts.filter((item) => item && typeof item.email === "string") : [];
@@ -122,11 +158,83 @@ export default function Home() {
     try {
       localStorage.setItem(accountKey(accountEmail, "settings"), JSON.stringify(settings));
       localStorage.setItem(accountKey(accountEmail, "messages"), JSON.stringify(messages));
+      localStorage.setItem(accountKey(accountEmail, "chats"), JSON.stringify(chatHistory));
       localStorage.setItem(accountKey(accountEmail, "pinned-chat"), String(pinnedChat));
     } catch {
       setError("Não foi possível salvar os dados neste navegador. Verifique o espaço disponível.");
     }
-  }, [loadedAccountEmail, accountEmail, settings, messages, pinnedChat]);
+  }, [loadedAccountEmail, accountEmail, settings, messages, pinnedChat, chatHistory]);
+
+  useEffect(() => {
+    if (!accountEmail || loadedAccountEmail !== accountEmail || messages.length === 0) return;
+    const firstUser = messages.find((message) => message.role === "user");
+    setChatHistory((current) => {
+      const existing = current.find((chat) => chat.id === activeChatId);
+      const next: SavedConversation = {
+        id: activeChatId,
+        title: existing?.title || firstUser?.content.slice(0, 64) || "Nova conversa",
+        messages,
+        archived: existing?.archived ?? false,
+        updatedAt: Date.now(),
+        mode,
+        customTitle: existing?.customTitle,
+      };
+      return existing ? current.map((chat) => chat.id === activeChatId ? next : chat) : [next, ...current];
+    });
+  }, [messages, activeChatId, accountEmail, loadedAccountEmail, mode]);
+
+  function openConversation(chat: SavedConversation) {
+    setMessages(chat.messages);
+    setActiveChatId(chat.id);
+    setMode(chat.mode || "chat");
+    setReadOnly(chat.archived);
+    setEvents([]);
+    setError("");
+    setPendingForm(null);
+    setSidebarOpen(false);
+    setContextMenuChatId(null);
+  }
+
+  function renameConversation(chatId: string) {
+    const chat = chatHistory.find((item) => item.id === chatId);
+    if (!chat) return;
+    const nextTitle = window.prompt("Digite o novo nome da conversa:", chat.title);
+    if (!nextTitle?.trim()) return;
+    setChatHistory((current) => current.map((item) => item.id === chatId ? { ...item, title: nextTitle.trim().slice(0, 80), customTitle: true } : item));
+    setContextMenuChatId(null);
+  }
+
+  function archiveConversation(chatId: string) {
+    setChatHistory((current) => current.map((item) => item.id === chatId ? { ...item, archived: true } : item));
+    if (activeChatId === chatId) setReadOnly(true);
+    setContextMenuChatId(null);
+  }
+
+  function deleteConversation(chatId: string) {
+    if (!window.confirm("Excluir esta conversa permanentemente?")) return;
+    setChatHistory((current) => current.filter((item) => item.id !== chatId));
+    if (activeChatId === chatId) {
+      setMessages([]);
+      setActiveChatId(crypto.randomUUID());
+      setReadOnly(false);
+      setEvents([]);
+    }
+    setContextMenuChatId(null);
+  }
+
+  function startNewChat() {
+    setMessages([]);
+    setActiveChatId(crypto.randomUUID());
+    setReadOnly(false);
+    setPinnedChat(false);
+    setEvents([]);
+    setError("");
+    setPendingForm(null);
+    setPrompt("");
+    setSidebarSearchQuery("");
+    setSidebarOpen(false);
+    setContextMenuChatId(null);
+  }
 
   function updateActivity(event: ActivityEvent) {
     setEvents((current) => {
@@ -144,7 +252,7 @@ export default function Home() {
   }
 
   async function sendMessageText(text: string) {
-    if (!text.trim() || running) return;
+    if (!text.trim() || running || readOnly) return;
     setPendingForm(null);
 
     const userMessage = createMessage("user", text);
@@ -359,18 +467,25 @@ export default function Home() {
 
         <div className="recent-section">
           <span className="section-label">Chats</span>
-          {messages.length > 0 && (!sidebarSearchQuery || (messages.find((message) => message.role === "user")?.content || "").toLocaleLowerCase().includes(sidebarSearchQuery.toLocaleLowerCase())) ? (
-            <div className="recent-chat-row">
-              <button className="recent-chat" title={messages.find((message) => message.role === "user")?.content} onClick={() => setSidebarOpen(false)}>
-                {messages.find((message) => message.role === "user")?.content}
+          {chatHistory.filter((chat) => !chat.archived && (!sidebarSearchQuery || chat.title.toLocaleLowerCase().includes(sidebarSearchQuery.toLocaleLowerCase()))).map((chat) => (
+            <div className="recent-chat-row chat-context-row" key={chat.id} onContextMenu={(event) => { event.preventDefault(); setContextMenuChatId(chat.id); }}>
+              <button className={"recent-chat" + (activeChatId === chat.id ? " active" : "")} type="button" title={chat.title} onClick={() => openConversation(chat)}
+                onTouchStart={() => { longPressTimer.current = setTimeout(() => setContextMenuChatId(chat.id), 550); }}
+                onTouchEnd={() => { if (longPressTimer.current) clearTimeout(longPressTimer.current); }}
+                onTouchMove={() => { if (longPressTimer.current) clearTimeout(longPressTimer.current); }}>
+                {chat.title}
               </button>
-              <button className="recent-pin-toggle" type="button" title={pinnedChat ? "Desafixar conversa" : "Fixar conversa"} aria-label={pinnedChat ? "Desafixar conversa" : "Fixar conversa"} onClick={() => setPinnedChat((value) => !value)}>
-                {pinnedChat ? <PinOff size={14} /> : <Pin size={14} />}
-              </button>
+              <button className="recent-pin-toggle chat-more-button" type="button" aria-label="Opções da conversa" onClick={() => setContextMenuChatId(contextMenuChatId === chat.id ? null : chat.id)}><MoreHorizontal size={16} /></button>
+              {contextMenuChatId === chat.id && (
+                <div className="chat-context-menu">
+                  <button type="button" onClick={() => renameConversation(chat.id)}><Pencil size={14} /> Renomear</button>
+                  <button type="button" onClick={() => archiveConversation(chat.id)}><Archive size={14} /> Arquivar</button>
+                  <button type="button" className="danger" onClick={() => deleteConversation(chat.id)}><Trash2 size={14} /> Excluir</button>
+                </div>
+              )}
             </div>
-          ) : (
-            <p className="empty-recent">{sidebarSearchQuery ? "Nenhum chat encontrado." : "Suas conversas aparecerão aqui."}</p>
-          )}
+          ))}
+          {chatHistory.filter((chat) => !chat.archived).length === 0 && <p className="empty-recent">{sidebarSearchQuery ? "Nenhum chat encontrado." : "Suas conversas aparecerão aqui."}</p>}
         </div>
 
         <div className="sidebar-bottom">
@@ -445,6 +560,7 @@ export default function Home() {
                 <button type="button" className={"settings-tab" + (settingsTab === "security" ? " active" : "")} onClick={() => setSettingsTab("security")}><ShieldCheck size={16} /><span>Segurança</span></button>
                 <button type="button" className={"settings-tab" + (settingsTab === "account" ? " active" : "")} onClick={() => setSettingsTab("account")}><Settings size={16} /><span>Conta e perfil</span></button>
                 <button type="button" className={"settings-tab" + (settingsTab === "privacy" ? " active" : "")} onClick={() => setSettingsTab("privacy")}><Database size={16} /><span>Privacidade e dados</span></button>
+                <button type="button" className={"settings-tab" + (settingsTab === "archived" ? " active" : "")} onClick={() => { setSettingsTab("archived"); setShowDeleteArchivedConfirm(false); setConfirmDeleteArchived(false); }}><Archive size={16} /><span>Arquivados</span></button>
               </nav>
               <div className="settings-content">
                 {settingsTab === "personalization" && <div className="settings-tab-panel"><div className="settings-section">
@@ -511,6 +627,28 @@ export default function Home() {
                   <button className="settings-data-action danger" type="button" onClick={deleteTrainingDataset}><Trash2 size={14} /> Excluir</button>
                 </div>
 </div></div>}
+                {settingsTab === "archived" && <div className="settings-tab-panel"><div className="settings-section">
+                  <div className="settings-section-title"><Archive size={16} /><div><strong>Conversas arquivadas</strong><small>Você pode abrir e consultar estas conversas. Elas ficam somente para leitura.</small></div></div>
+                  {chatHistory.filter((chat) => chat.archived).length === 0 ? <p className="settings-note">Você ainda não tem conversas arquivadas.</p> : (
+                    <div className="archived-chat-list">
+                      {chatHistory.filter((chat) => chat.archived).sort((a,b) => b.updatedAt-a.updatedAt).map((chat) => (
+                        <button className="archived-chat-item" type="button" key={chat.id} onClick={() => openConversation(chat)}>
+                          <span><strong>{chat.title}</strong><small>{chat.messages.length} mensagens · Somente leitura</small></span><ChevronDown size={15} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {chatHistory.some((chat) => chat.archived) && <div className="settings-security-card archived-delete-card">
+                    <div><strong>Excluir todos os chats arquivados</strong><small>Esta ação é permanente e não poderá ser desfeita.</small></div>
+                    <button className="settings-data-action danger" type="button" onClick={() => { setShowDeleteArchivedConfirm(true); setConfirmDeleteArchived(false); }}><Trash2 size={14} /> Excluir todos</button>
+                  </div>}
+                  {showDeleteArchivedConfirm && <div className="archived-confirmation" role="alertdialog" aria-label="Confirmar exclusão dos chats arquivados">
+                    <strong>Tem certeza de que deseja excluir todos os chats arquivados?</strong>
+                    <p>As conversas serão apagadas permanentemente deste navegador.</p>
+                    <label><input type="checkbox" checked={confirmDeleteArchived} onChange={(event) => setConfirmDeleteArchived(event.target.checked)} /> Eu entendo que essa ação não pode ser desfeita.</label>
+                    <div><button type="button" onClick={() => setShowDeleteArchivedConfirm(false)}>Cancelar</button><button type="button" disabled={!confirmDeleteArchived} onClick={() => { setChatHistory((current) => current.filter((chat) => !chat.archived)); setShowDeleteArchivedConfirm(false); setConfirmDeleteArchived(false); if (readOnly) { setMessages([]); setReadOnly(false); setActiveChatId(crypto.randomUUID()); } }}>Confirmar exclusão</button></div>
+                  </div>}
+                </div></div>}
               </div>
             </div>
             <footer className="settings-footer">
@@ -593,16 +731,16 @@ export default function Home() {
           )}
 
           <div className="composer-wrap">
-            <form className="composer" onSubmit={sendMessage}>
+            <form className={"composer" + (readOnly ? " composer-readonly" : "")} onSubmit={sendMessage}>
               <textarea
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
                 onKeyDown={handleComposerKeyDown}
-                placeholder={mode === "code" ? "Descreva o que deseja programar ou projetar..." : "Envie uma mensagem ao Faruvo..."}
+                placeholder={readOnly ? "Esta conversa está arquivada e não aceita novas mensagens." : mode === "code" ? "Descreva o que deseja programar ou projetar..." : "Envie uma mensagem ao Faruvo..."}
                 rows={2}
                 disabled={running}
               />
-              <div className="composer-toolbar">
+              {!readOnly && <div className="composer-toolbar">
                 <div className="composer-actions">
                   <button className="composer-icon" type="button" aria-label="Adicionar arquivo" title="Anexos serão conectados na próxima etapa">
                     <Paperclip size={18} />

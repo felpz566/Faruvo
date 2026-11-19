@@ -13,7 +13,7 @@ export function classifyTask(text: string): TaskKind {
   if (programmingSignals) return "programming";
 
   const reasoningSignals =
-    /\b(passo a passo|racioc[ií]nio|raciocinar|analise|an[aá]lise|compare|comparar|avalie|avaliar|estrat[eé]gia|planeje|planejar|provar|demonstre|deduza|l[oó]gica|matem[aá]tica|complex[oa]|por que|por quê|causa|consequ[eê]ncia|trade-?off)\b/.test(normalized);
+    /\b(racioc[ií]nio complexo|an[aá]lise aprofundada|an[aá]lise detalhada|prova matem[aá]tica|demonstre formalmente|dedu[cç][aã]o|trade-?off|arquitetura de decis[aã]o|avalie cen[aá]rios|compare cen[aá]rios|planejamento estrat[eé]gico)\b/.test(normalized);
 
   if (reasoningSignals || normalized.length > 1800) return "reasoning";
   return "writing";

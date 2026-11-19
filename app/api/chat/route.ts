@@ -342,7 +342,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         if (!request.signal.aborted) {
           send({
             type: "error",
-            message: error instanceof Error ? error.message : "Não foi possível concluir a solicitação.",
+            message: "Ocorreu um erro ao processar sua solicitação. Tente novamente.",
             taskId,
           });
         }
@@ -369,6 +369,11 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
 }
 
 export async function POST(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== request.nextUrl.origin) {
+    return Response.json({ error: "Origem da solicitação não permitida." }, { status: 403 });
+  }
+
   const session = await auth();
   if (!session?.user) {
     return Response.json({ error: "Entre na sua conta para usar o Faruvo." }, { status: 401 });

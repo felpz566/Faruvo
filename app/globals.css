@@ -1360,3 +1360,75 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+
+/* Starter suggestions: compact, readable list */
+.starter-ideas {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(100%, 560px);
+  max-width: 560px;
+  gap: 2px;
+  margin-top: 25px;
+}
+.starter-ideas button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 47px;
+  padding: 8px 11px;
+  border: 0;
+  border-bottom: 1px solid #30312c;
+  border-radius: 0;
+  background: transparent;
+  color: #c8c9c0;
+  text-align: left;
+  font-size: 12px;
+  transition: background .15s ease, color .15s ease;
+}
+.starter-ideas button:first-child {
+  border-top: 1px solid #30312c;
+}
+.starter-ideas button:hover {
+  border-color: #3b3c35;
+  background: #20211e;
+  color: #f0f0e9;
+}
+.starter-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  flex: 0 0 25px;
+  font-size: 15px;
+  line-height: 1;
+  opacity: .88;
+}
+.starter-arrow {
+  margin-left: auto;
+  color: #77796f;
+  font-size: 15px;
+  opacity: 0;
+  transform: translate(-3px, 3px);
+  transition: opacity .15s ease, transform .15s ease;
+}
+.starter-ideas button:hover .starter-arrow {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+@media (max-width: 700px) {
+  .starter-ideas {
+    width: 100%;
+    max-width: none;
+    margin-top: 20px;
+    gap: 0;
+  }
+  .starter-ideas button {
+    min-height: 49px;
+    padding: 8px 5px;
+    font-size: 12px;
+  }
+  .starter-arrow { opacity: .55; transform: none; }
+}

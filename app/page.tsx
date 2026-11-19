@@ -38,7 +38,12 @@ import { CodeResult } from "@/components/code-result";
 import type { ActivityEvent } from "@/types/activity";
 import type { ChatMessage, ChatStreamEvent, ClarificationForm } from "@/types/chat";
 
-const starterIdeas = ["Explique um assunto de forma simples", "Ajude-me com um código", "Crie ideias para um projeto", "Resuma um texto"];
+const starterIdeas = [
+  { emoji: "💡", label: "Explique um assunto de forma simples" },
+  { emoji: "⌨️", label: "Ajude-me com um código" },
+  { emoji: "🧩", label: "Crie ideias para um projeto" },
+  { emoji: "📄", label: "Resuma um texto" },
+];
 
 type FaruvoSettings = {
   tone: "natural" | "formal" | "casual" | "technical";
@@ -526,9 +531,13 @@ export default function Home() {
             <div className="welcome-block">
               <h1>{mode === "code" ? "O que vamos construir?" : "Em que posso ajudar?"}</h1>
               <p>{mode === "code" ? "Programação, arquitetura, interfaces e protótipos interativos." : "Escolha uma ideia para começar ou escreva sua própria mensagem."}</p>
-              <div className="starter-ideas">
+              <div className="starter-ideas" aria-label="Sugestões para começar">
                 {starterIdeas.map((idea) => (
-                  <button key={idea} type="button" onClick={() => setPrompt(idea)}>{idea}</button>
+                  <button key={idea.label} type="button" onClick={() => setPrompt(idea.label)}>
+                    <span className="starter-emoji" aria-hidden="true">{idea.emoji}</span>
+                    <span>{idea.label}</span>
+                    <span className="starter-arrow" aria-hidden="true">↗</span>
+                  </button>
                 ))}
               </div>
             </div>

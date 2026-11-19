@@ -184,6 +184,28 @@ export default function Home() {
     });
   }, [messages, activeChatId, accountEmail, loadedAccountEmail, mode]);
 
+  function handleChatClick(chat: SavedConversation) {
+    if (suppressNextChatClick.current) {
+      suppressNextChatClick.current = false;
+      return;
+    }
+    openConversation(chat);
+  }
+
+  function startChatLongPress(chatId: string) {
+    suppressNextChatClick.current = false;
+    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    longPressTimer.current = setTimeout(() => {
+      suppressNextChatClick.current = true;
+      setContextMenuChatId(chatId);
+    }, 550);
+  }
+
+  function cancelChatLongPress() {
+    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    longPressTimer.current = null;
+  }
+
   function openConversation(chat: SavedConversation) {
     setMessages(chat.messages);
     setActiveChatId(chat.id);
@@ -473,24 +495,7 @@ export default function Home() {
           <span className="section-label">Chats</span>
           {chatHistory.filter((chat) => !chat.archived && (!sidebarSearchQuery || chat.title.toLocaleLowerCase().includes(sidebarSearchQuery.toLocaleLowerCase()))).map((chat) => (
             <div className="recent-chat-row chat-context-row" key={chat.id} onContextMenu={(event) => { event.preventDefault(); setContextMenuChatId(chat.id); }}>
-              <button className={"recent-chat" + (activeChatId === chat.id ? " active" : "")} type="button" title={chat.title} onClick={() => {
-                  if (suppressNextChatClick.current) {
-                    suppressNextChatClick.current = false;
-                    return;
-                  }
-                  openConversation(chat);
-                }}
-                onTouchStart={() => {
-                  suppressNextChatClick.current = false;
-                  if (longPressTimer.current) clearTimeout(longPressTimer.current);
-                  longPressTimer.current = setTimeout(() => {
-                    suppressNextChatClick.current = true;
-                    setContextMenuChatId(chat.id);
-                  }, 550);
-                }}
-                onTouchEnd={() => { if (longPressTimer.current) clearTimeout(longPressTimer.current); longPressTimer.current = null; }}
-                onTouchCancel={() => { if (longPressTimer.current) clearTimeout(longPressTimer.current); longPressTimer.current = null; }}
-                onTouchMove={() => { if (longPressTimer.current) clearTimeout(longPressTimer.current); longPressTimer.current = null; }}>
+              <button className={"recent-chat" + (activeChatId === chat.id ? " active" : "")} type="button" title={chat.title} onClick={() => handleChatClick(chat)} onTouchStart={() => startChatLongPress(chat.id)} onTouchEnd={cancelChatLongPress} onTouchCancel={cancelChatLongPress} onTouchMove={cancelChatLongPress}>
                 {chat.title}
               </button>
               <button className="recent-pin-toggle chat-more-button" type="button" aria-label="Opções da conversa" onClick={() => setContextMenuChatId(contextMenuChatId === chat.id ? null : chat.id)}><MoreHorizontal size={16} /></button>

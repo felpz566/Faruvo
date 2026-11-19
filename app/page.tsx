@@ -693,10 +693,12 @@ export default function Home() {
                       mode === "code" && message.role === "assistant" ? <CodeResult content={message.content} /> : <MarkdownContent content={message.content} />
                     ) : null}
                   </div>
-                </article>
-                {message.role === "user" && message.id === [...messages].reverse().find((item) => item.role === "user")?.id && (
-                  <LiveActivity events={events} />
-                )}
+                <>
+                  </article>
+                  {message.role === "user" && message.id === [...messages].reverse().find((item) => item.role === "user")?.id && (
+                    <LiveActivity events={events} />
+                  )}
+                </>
               ))}
             </div>
           )}

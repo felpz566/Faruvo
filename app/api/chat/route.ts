@@ -366,6 +366,11 @@ export async function POST(request: NextRequest) {
 
   const mode = body.mode === "code" || body.mode === "training" ? body.mode : "chat";
 
+  const trainingAdmins = new Set(["felipe.anastacio1904@gmail.com","felipinho.anastacio13@gmail.com"]);
+  if (mode === "training" && !trainingAdmins.has(session.user.email?.trim().toLowerCase() || "")) {
+    return Response.json({ error: "O AI Training é exclusivo para administradores autorizados." }, { status: 403 });
+  }
+
   const trainingExamples = Array.isArray(body.trainingExamples)
     ? body.trainingExamples.slice(0, MAX_TRAINING_EXAMPLES).filter((item): item is { prompt: string; expectedAnswer?: string; category?: string } =>
         !!item && typeof item === "object" &&

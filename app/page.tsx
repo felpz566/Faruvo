@@ -81,6 +81,7 @@ export default function Home() {
   const [readOnly, setReadOnly] = useState(false);
   const [contextMenuChatId, setContextMenuChatId] = useState<string | null>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suppressNextChatClick = useRef(false);
   const [showDeleteArchivedConfirm, setShowDeleteArchivedConfirm] = useState(false);
   const [confirmDeleteArchived, setConfirmDeleteArchived] = useState(false);
   const [events, setEvents] = useState<ActivityEvent[]>([]);
@@ -470,7 +471,7 @@ export default function Home() {
           {chatHistory.filter((chat) => !chat.archived && (!sidebarSearchQuery || chat.title.toLocaleLowerCase().includes(sidebarSearchQuery.toLocaleLowerCase()))).map((chat) => (
             <div className="recent-chat-row chat-context-row" key={chat.id} onContextMenu={(event) => { event.preventDefault(); setContextMenuChatId(chat.id); }}>
               <button className={"recent-chat" + (activeChatId === chat.id ? " active" : "")} type="button" title={chat.title} onClick={() => openConversation(chat)}
-                onTouchStart={() => { longPressTimer.current = setTimeout(() => setContextMenuChatId(chat.id), 550); }}
+                onTouchStart={() => { suppressNextChatClick.current = false; longPressTimer.current = setTimeout(() => { suppressNextChatClick.current = true; setContextMenuChatId(chat.id); }, 550); }}
                 onTouchEnd={() => { if (longPressTimer.current) clearTimeout(longPressTimer.current); }}
                 onTouchMove={() => { if (longPressTimer.current) clearTimeout(longPressTimer.current); }}>
                 {chat.title}

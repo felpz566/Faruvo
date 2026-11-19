@@ -792,7 +792,7 @@ export default function Home() {
                     <ArrowUp size={18} />
                   </button>
                 )}
-              </div>
+              </div>}
             </form>
             <div className="composer-footnote">O Faruvo pode cometer erros. Verifique informações importantes.</div>
           </div>

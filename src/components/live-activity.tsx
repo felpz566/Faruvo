@@ -1,11 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import {
   BrainCircuit,
   Check,
-  ChevronDown,
-  ChevronUp,
   CircleAlert,
   FilePlus2,
   FileSearch,
@@ -13,7 +10,6 @@ import {
   Globe2,
   LoaderCircle,
   Pencil,
-  Search,
   Terminal,
   Trash2,
   Wrench,
@@ -22,7 +18,6 @@ import type { ActivityEvent, ActivityType } from "@/types/activity";
 
 interface LiveActivityProps {
   events: ActivityEvent[];
-  title?: string;
 }
 
 const activityIcons: Record<ActivityType, typeof BrainCircuit> = {
@@ -38,70 +33,31 @@ const activityIcons: Record<ActivityType, typeof BrainCircuit> = {
   error: CircleAlert,
 };
 
-function formatTime(timestamp: number) {
-  return new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).format(timestamp);
-}
-
-export function LiveActivity({ events, title = "Atividade" }: LiveActivityProps) {
-  const [expanded, setExpanded] = useState(true);
-
+export function LiveActivity({ events }: LiveActivityProps) {
   if (events.length === 0) return null;
 
-  const running = events.some((event) => event.status === "running");
-  const latest = [...events].reverse().find((event) => event.status === "running") ?? events[events.length - 1];
-
   return (
-    <section className="activity-card" aria-live="polite" aria-label="Atividades do Faruvo">
-      <button
-        className="activity-heading"
-        type="button"
-        onClick={() => setExpanded((value) => !value)}
-        aria-expanded={expanded}
-      >
-        <span className={`activity-state-dot ${running ? "is-running" : "is-done"}`} />
-        <span className="activity-heading-copy">
-          <strong>{title}</strong>
-          <span>{latest.message}</span>
-        </span>
-        <span className="activity-heading-status">
-          {running ? "Em andamento" : "Finalizado"}
-        </span>
-        {expanded ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
-      </button>
-
-      {expanded && (
-        <div className="activity-list">
-          {events.map((event, index) => {
-            const Icon = activityIcons[event.type] ?? Wrench;
-            const isLast = index === events.length - 1;
-            return (
-              <div className="activity-item" key={event.id}>
-                <div className={`activity-icon ${event.status}`}>
-                  {event.status === "running" ? (
-                    <LoaderCircle className="spin" size={16} />
-                  ) : (
-                    <Icon size={16} />
-                  )}
-                </div>
-                <div className="activity-content">
-                  <div className="activity-message-row">
-                    <span className="activity-message">{event.message}</span>
-                    <time>{formatTime(event.timestamp)}</time>
-                  </div>
-                  {event.target && <code className="activity-target">{event.target}</code>}
-                  {event.detail && <p>{event.detail}</p>}
-                  {event.status === "failed" && <span className="activity-error">Não foi possível concluir esta etapa.</span>}
-                </div>
-                {!isLast && <span className="activity-connector" />}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
+    <ol className="activity-steps" aria-label="Etapas do Faruvo" aria-live="polite">
+      {events.map((event) => {
+        const Icon = activityIcons[event.type] ?? Wrench;
+        return (
+          <li className={`activity-step ${event.status}`} key={event.id}>
+            <span className="activity-step-icon" aria-hidden="true">
+              {event.status === "running" ? (
+                <LoaderCircle className="spin" size={15} />
+              ) : event.status === "failed" ? (
+                <CircleAlert size={15} />
+              ) : (
+                <Check size={15} />
+              )}
+            </span>
+            <span className="activity-step-copy">
+              <span className="activity-step-title">{event.message}</span>
+              {event.detail && <span className="activity-step-detail">{event.detail}</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

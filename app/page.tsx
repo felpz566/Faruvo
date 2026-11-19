@@ -406,7 +406,7 @@ export default function Home() {
                   if (account.email.toLowerCase() === accountEmail) { setAccountMenuOpen(false); return; }
                   void (async () => {
                     await signOut({ redirect: false });
-                    await signIn("google", { callbackUrl: "/", prompt: "select_account", login_hint: account.email });
+                    await signIn("google", { callbackUrl: "/", prompt: "none", login_hint: account.email });
                   })();
                 }}>
                   <span className="avatar">{account.name.slice(0, 1).toUpperCase()}</span>

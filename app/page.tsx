@@ -441,13 +441,13 @@ export default function Home() {
           </div>
         )}
 
-        <button className="new-chat" onClick={() => { setMessages([]); setEvents([]); setError(""); setSidebarSearchQuery(""); setSidebarOpen(false); }}>
+        <button className="new-chat" onClick={startNewChat}>
           <Plus size={16} /> Nova conversa
         </button>
 
         <nav className="main-nav" aria-label="Navegação principal">
-          <button className={"nav-link" + (mode === "chat" ? " active" : "")} type="button" onClick={() => { setMode("chat"); setMessages([]); setEvents([]); setError(""); setSidebarOpen(false); }}><MessageSquare size={17} /> Chat</button>
-          <button className={"nav-link" + (mode === "code" ? " active" : "")} type="button" onClick={() => { setMode("code"); setMessages([]); setEvents([]); setError(""); setSidebarOpen(false); }}><Code2 size={17} /> Code</button>
+          <button className={"nav-link" + (mode === "chat" ? " active" : "")} type="button" onClick={() => { setMode("chat"); startNewChat(); }}><MessageSquare size={17} /> Chat</button>
+          <button className={"nav-link" + (mode === "code" ? " active" : "")} type="button" onClick={() => { setMode("code"); startNewChat(); }}><Code2 size={17} /> Code</button>
           <a className="nav-link" href="#"><FileText size={17} /> Arquivos</a>
           <a className="nav-link" href="/plans"><CreditCard size={17} /> Planos</a>
           <a className="nav-link" href="/training"><GraduationCap size={17} /> AI Training</a>
@@ -700,7 +700,7 @@ export default function Home() {
           {pendingForm && (
             <ClarificationFormCard
               form={pendingForm}
-              disabled={running}
+              disabled={running || readOnly}
               onSubmit={(answers) => {
                 const answerLines = Object.entries(answers)
                   .filter(([, value]) => value.trim())

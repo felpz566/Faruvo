@@ -149,7 +149,8 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           lowerRequest.length > 1400 ||
           /\b(avançad[oa]s?|complex[oa]s?|arquitetura|escala|escal[aá]vel|otimiza[cç][aã]o|performance|concorr[eê]ncia|distribu[ií]d[oa]s?|seguran[cç]a|refatora[cç][aã]o|migrar|migra[cç][aã]o|sistema completo|do zero|debug|depurar|otimizar)\b/.test(lowerRequest)
         );
-        const showThinking = taskKind === "reasoning" || advancedProgramming;
+        const complexProjectRequest = creationRequest && /\b(inteiro|inteira|completo|completa|do zero|tsx|v[aá]rios arquivos|m[uú]ltiplas p[aá]ginas|responsivo|full stack|backend e frontend)\b/.test(lowerRequest);
+        const showThinking = taskKind === "reasoning" || advancedProgramming || complexProjectRequest;
         send({ type: "task", taskKind, taskId });
 
         const classify = showThinking
@@ -223,7 +224,9 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         }
 
         if (mode === "code" && taskKind === "programming") {
-          const generating = activity("generating", "Criando seu projeto", "Gerando a prévia visual e os arquivos de código.");
+          const generating = showThinking
+            ? activity("generating", "Criando seu projeto", "Preparando a estrutura, a prévia e os arquivos solicitados.")
+            : () => {};
           try {
             await streamOpenRouterCompletion({
               token,
@@ -284,20 +287,13 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           }
           writing("completed", "Resposta final concluída.");
         } else {
-          const writing = activity("generating", "Gerando resposta", "Redigindo a resposta para sua solicitação.");
-          try {
-            await streamOpenRouterCompletion({
-              token,
-              model,
-              messages: [{ role: "system", content: finalSystem }, ...finalMessages],
-              signal: request.signal,
-              onToken: (value) => send({ type: "token", token: value, taskId }),
-            });
-          } catch (error) {
-            writing("failed", error instanceof Error ? error.message : "Falha ao gerar a resposta.");
-            throw error;
-          }
-          writing("completed", "Resposta concluída.");
+          await streamOpenRouterCompletion({
+            token,
+            model,
+            messages: [{ role: "system", content: finalSystem }, ...finalMessages],
+            signal: request.signal,
+            onToken: (value) => send({ type: "token", token: value, taskId }),
+          });
         }
 
         send({ type: "done", taskId });

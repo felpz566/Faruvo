@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { Fragment, FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
 import {
   ArrowUp,
@@ -686,20 +686,18 @@ export default function Home() {
           ) : (
             <div className="message-list">
               {messages.map((message) => (
-                <>
-                  <article className={`chat-message ${message.role}`} key={message.id}>
-                  {message.role === "assistant" && <div className="message-brand">f</div>}
-                  <div className="message-body">
-                    {message.content ? (
-                      mode === "code" && message.role === "assistant" ? <CodeResult content={message.content} /> : <MarkdownContent content={message.content} />
-                    ) : null}
-                  </div>
-                <>
+                <Fragment key={message.id}>
+                  <article className={`chat-message ${message.role}`}>
+                    <div className="message-body">
+                      {message.content ? (
+                        mode === "code" && message.role === "assistant" ? <CodeResult content={message.content} /> : <MarkdownContent content={message.content} />
+                      ) : null}
+                    </div>
                   </article>
                   {message.role === "user" && message.id === [...messages].reverse().find((item) => item.role === "user")?.id && (
                     <LiveActivity events={events} />
                   )}
-                </>
+                </Fragment>
               ))}
             </div>
           )}

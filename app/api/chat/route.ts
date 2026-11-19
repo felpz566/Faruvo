@@ -375,8 +375,16 @@ export async function POST(request: NextRequest) {
   }
 
   const session = await auth();
-  if (!session?.user) {
+  if (!session?.user?.email) {
     return Response.json({ error: "Entre na sua conta para usar o Faruvo." }, { status: 401 });
+  }
+
+  const rateLimitKey = session.user.email.trim().toLowerCase();
+  if (isRateLimited(rateLimitKey)) {
+    return Response.json(
+      { error: "Você atingiu o limite temporário de solicitações. Aguarde um minuto e tente novamente." },
+      { status: 429, headers: { "Retry-After": "60" } },
+    );
   }
 
   const token = process.env.OPEN_ROUTER_TOKEN;
@@ -387,9 +395,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > MAX_REQUEST_BYTES) {
+    return Response.json({ error: "A solicitação é grande demais." }, { status: 413 });
+  }
+
   let body: { messages?: unknown; trainingExamples?: unknown; mode?: unknown; preferences?: unknown };
   try {
-    body = (await request.json()) as { messages?: unknown; trainingExamples?: unknown; mode?: unknown; preferences?: unknown };
+    const parsed = await readLimitedJson(request);
+    if (parsed.tooLarge) return Response.json({ error: "A solicitação é grande demais." }, { status: 413 });
+    if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) throw new Error("Invalid JSON body");
+    body = parsed.value as typeof body;
   } catch {
     return Response.json({ error: "Corpo da solicitação inválido." }, { status: 400 });
   }

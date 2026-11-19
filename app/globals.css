@@ -1169,7 +1169,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .profile-popover button, .account-add { color: #d0d1c8; }
 .profile-popover button:hover, .account-add:hover, .account-switcher-item:hover { background: #30312a; }
-.account-switcher-heading { color: #eded e7; }
+.account-switcher-heading { color: #edede7; }
 .account-switcher-item strong { color: #e4e5dd; }
 .account-switcher-item small { color: #96978d; }
 
@@ -1223,7 +1223,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   background: #20211e; box-shadow: none;
 }
 .composer:focus-within { border-color: #77796d; box-shadow: 0 0 0 1px #77796d22; }
-.composer textarea { color: #eded e7; font-size: 13px; min-height: 49px; }
+.composer textarea { color: #edede7; font-size: 13px; min-height: 49px; }
 .composer textarea::placeholder { color: #898b80; }
 .composer-icon { color: #a5a69b; }
 .composer-icon:hover { background: #30312a; color: #f0f0e9; }

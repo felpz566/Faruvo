@@ -6,6 +6,7 @@ import {
   ArrowUp,
   ChevronDown,
   Code2,
+  CreditCard,
   FileText,
   Globe2,
   GraduationCap,
@@ -335,6 +336,7 @@ export default function Home() {
           <button className={"nav-link" + (mode === "chat" ? " active" : "")} type="button" onClick={() => { setMode("chat"); setMessages([]); setEvents([]); setError(""); setSidebarOpen(false); }}><MessageSquare size={17} /> Chat</button>
           <button className={"nav-link" + (mode === "code" ? " active" : "")} type="button" onClick={() => { setMode("code"); setMessages([]); setEvents([]); setError(""); setSidebarOpen(false); }}><Code2 size={17} /> Code</button>
           <a className="nav-link" href="#"><FileText size={17} /> Arquivos</a>
+          <a className="nav-link" href="/plans"><CreditCard size={17} /> Planos</a>
           <a className="nav-link" href="/training"><GraduationCap size={17} /> AI Training</a>
         </nav>
 

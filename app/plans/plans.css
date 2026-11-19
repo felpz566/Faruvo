@@ -1,0 +1,211 @@
+.plans-page {
+  min-height: 100vh;
+  background: #171816;
+  color: #eceee9;
+}
+
+.plans-topbar {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 max(24px, calc((100vw - 1080px) / 2));
+  border-bottom: 1px solid #30322e;
+  color: #9a9e96;
+  font-size: 12px;
+}
+
+.plans-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #d2d5ce;
+  text-decoration: none;
+}
+.plans-back:hover { color: #fff; }
+.plans-breadcrumb { color: #b8bcb4; }
+.plans-breadcrumb span { padding: 0 7px; color: #666b63; }
+
+.plans-content {
+  width: min(1080px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 76px 0 48px;
+}
+
+.plans-heading {
+  max-width: 650px;
+  margin: 0 auto 46px;
+  text-align: center;
+}
+.plans-eyebrow {
+  color: #aab1a5;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .13em;
+}
+.plans-heading h1 {
+  margin: 17px 0 12px;
+  color: #f0f1ed;
+  font-size: clamp(30px, 4.5vw, 43px);
+  font-weight: 550;
+  letter-spacing: -1.7px;
+  line-height: 1.12;
+}
+.plans-heading p {
+  margin: 0;
+  color: #a1a59d;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 14px;
+}
+
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 25px 23px 22px;
+  border: 1px solid #383a35;
+  border-radius: 12px;
+  background: #1c1e1b;
+}
+.plan-card-featured {
+  border-color: #737d6e;
+  background: #20231f;
+}
+.plan-card-top { min-height: 104px; }
+.plan-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.plan-name-row h2 {
+  margin: 0;
+  color: #f0f1ed;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -.35px;
+}
+.plan-note {
+  color: #b8c1b0;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.plan-description {
+  margin: 12px 0 0;
+  color: #a4a89f;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.plan-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 15px;
+}
+.plan-price {
+  color: #f1f2ee;
+  font-size: 29px;
+  font-weight: 600;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+.plan-period {
+  color: #969b91;
+  font-size: 12px;
+}
+.plan-divider {
+  height: 1px;
+  margin: 22px 0 18px;
+  background: #373a34;
+}
+.plan-includes {
+  margin: 0 0 15px;
+  color: #d6d9d2;
+  font-size: 11px;
+  font-weight: 600;
+}
+.plan-features {
+  display: grid;
+  gap: 13px;
+  flex: 1;
+  margin: 0 0 27px;
+  padding: 0;
+  list-style: none;
+}
+.plan-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #c0c4bb;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.plan-features svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #aab5a2;
+}
+.plan-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 41px;
+  padding: 0 14px;
+  border: 1px solid #555a50;
+  border-radius: 8px;
+  color: #e2e5de;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background .15s ease, border-color .15s ease;
+}
+.plan-cta:hover {
+  border-color: #899280;
+  background: #292d27;
+}
+.plan-cta.primary {
+  border-color: #d7ddd0;
+  background: #d7ddd0;
+  color: #20231f;
+}
+.plan-cta.primary:hover { background: #e5e9df; }
+
+.plans-footnote {
+  max-width: 720px;
+  margin: 25px auto 0;
+  color: #858a80;
+  font-size: 10px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+@media (max-width: 850px) {
+  .plans-grid {
+    grid-template-columns: 1fr;
+    max-width: 540px;
+    margin: 0 auto;
+    gap: 12px;
+  }
+  .plan-card { padding: 22px 20px 19px; }
+  .plan-card-top { min-height: 0; }
+  .plan-features { margin-bottom: 22px; }
+  .plans-content { padding-top: 52px; }
+}
+@media (max-width: 520px) {
+  .plans-topbar { padding: 0 16px; }
+  .plans-content { width: calc(100% - 30px); padding-top: 43px; }
+  .plans-heading { margin-bottom: 31px; text-align: left; }
+  .plans-heading h1 { font-size: 32px; letter-spacing: -1.2px; }
+  .plans-heading p { font-size: 13px; }
+  .plan-card { padding: 20px 17px 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-cta { transition: none; }
+}

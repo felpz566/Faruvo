@@ -686,7 +686,8 @@ export default function Home() {
           ) : (
             <div className="message-list">
               {messages.map((message) => (
-                <article className={`chat-message ${message.role}`} key={message.id}>
+                <>
+                  <article className={`chat-message ${message.role}`} key={message.id}>
                   {message.role === "assistant" && <div className="message-brand">f</div>}
                   <div className="message-body">
                     {message.content ? (

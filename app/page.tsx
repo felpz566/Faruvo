@@ -5,6 +5,15 @@ import { signIn, signOut, useSession } from "next-auth/react";
 import {
   ArrowUp,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  UserRound,
+  Bell,
+  AudioLines,
+  LockKeyhole,
+  HardDrive,
+  Megaphone,
   Code2,
   CreditCard,
   FileText,
@@ -97,7 +106,8 @@ export default function Home() {
   const [controller, setController] = useState<AbortController | null>(null);
   const [settings, setSettings] = useState<FaruvoSettings>(DEFAULT_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<"personalization" | "security" | "account" | "privacy" | "archived">("personalization");
+  const [settingsSearch, setSettingsSearch] = useState("");
+  const [settingsTab, setSettingsTab] = useState<"home" | "personalization" | "security" | "account" | "privacy" | "archived">("home");
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
@@ -526,7 +536,7 @@ export default function Home() {
                 <small>{session?.user?.email || "Acesse sua conta Faruvo"}</small>
               </span>
             </button>
-            {session && <button className="profile-settings" type="button" aria-label="Configurações" title="Configurações" onClick={() => { setSettingsTab("personalization"); setSettingsOpen(true); setProfileMenuOpen(false); }}>
+            {session && <button className="profile-settings" type="button" aria-label="Configurações" title="Configurações" onClick={() => { setSettingsTab("home"); setSettingsSearch(""); setSettingsOpen(true); setProfileMenuOpen(false); }}>
               <Settings size={17} />
             </button>}
           </div>
@@ -574,9 +584,59 @@ export default function Home() {
         <div className="settings-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
           <section className="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
             <header className="settings-header">
-              <div><span className="settings-eyebrow">SUA EXPERIÊNCIA</span><h2 id="settings-title">Configurações</h2></div>
-              <button className="icon-button" type="button" aria-label="Fechar configurações" onClick={() => setSettingsOpen(false)}><X size={19} /></button>
+              <button className="settings-back-button" type="button" aria-label={settingsTab === "home" ? "Fechar configurações" : "Voltar às configurações"} onClick={() => settingsTab === "home" ? setSettingsOpen(false) : setSettingsTab("home")}>
+                {settingsTab === "home" ? <X size={20} /> : <ChevronLeft size={22} />}
+              </button>
+              <h2 id="settings-title">{settingsTab === "home" ? "Configurações" : ({ personalization: "Personalização", security: "Segurança e login", account: "Conta e perfil", privacy: "Privacidade e dados", archived: "Histórico e dados" } as const)[settingsTab]}</h2>
+              <button className="settings-info-button" type="button" aria-label="Informações sobre as configurações" title="Configurações do Faruvo"><Info size={19} /></button>
             </header>
+            {settingsTab === "home" ? (
+              <div className="settings-home">
+                <section className="settings-home-account">
+                  <div className="settings-home-account-main">
+                    {session.user?.image ? <img className="avatar profile-avatar-image" src={session.user.image} alt="" /> : <div className="avatar">{(settings.displayName || session.user?.name || "F").slice(0, 1).toUpperCase()}</div>}
+                    <span><strong>{settings.displayName || session.user?.name || "Sua conta"}</strong><small>{session.user?.email}</small></span>
+                    <ChevronRight size={18} />
+                  </div>
+                  <button type="button" className="settings-home-row" onClick={() => { setSettingsOpen(false); setProfileMenuOpen(true); setAccountMenuOpen(true); }}>
+                    <UserRound size={20} /><span>Trocar de conta</span><ChevronRight size={18} />
+                  </button>
+                  <a className="settings-home-row settings-upgrade-row" href="/plans" onClick={() => setSettingsOpen(false)}>
+                    <Sparkles size={20} /><span>Conhecer os planos do Faruvo</span><ChevronRight size={18} />
+                  </a>
+                </section>
+
+                <button className="settings-home-feature" type="button" onClick={() => setSettingsTab("personalization")}>
+                  <SlidersHorizontal size={21} /><span><strong>Personalizar o Faruvo</strong><small>Estilo de resposta, tom e instruções</small></span><ChevronRight size={18} />
+                </button>
+
+                <section className="settings-home-group" aria-label="Configurações gerais">
+                  <button className="settings-home-row" type="button" onClick={() => setSettingsTab("account")}><Settings size={21} /><span>Conta e perfil</span><ChevronRight size={18} /></button>
+                  <button className="settings-home-row" type="button" onClick={() => setSettingsTab("security")}><LockKeyhole size={21} /><span>Segurança e login</span><ChevronRight size={18} /></button>
+                  <button className="settings-home-row" type="button" onClick={() => setSettingsTab("privacy")}><ShieldCheck size={21} /><span>Privacidade e dados</span><ChevronRight size={18} /></button>
+                  <button className="settings-home-row" type="button" onClick={() => setSettingsTab("archived")}><Archive size={21} /><span>Histórico e conversas arquivadas</span><ChevronRight size={18} /></button>
+                </section>
+
+                <label className="settings-search">
+                  <Search size={19} />
+                  <input value={settingsSearch} onChange={(event) => setSettingsSearch(event.target.value)} placeholder="Pesquisar configurações" aria-label="Pesquisar configurações" />
+                  {settingsSearch && <button type="button" aria-label="Limpar pesquisa" onClick={() => setSettingsSearch("")}><X size={15} /></button>}
+                </label>
+                {settingsSearch.trim() && (
+                  <div className="settings-search-results">
+                    {([
+                      { label: "Personalização", detail: "Tom, emojis e nível de detalhe", tab: "personalization" as const },
+                      { label: "Conta e perfil", detail: "Nome de exibição e conta Google", tab: "account" as const },
+                      { label: "Segurança e login", detail: "Proteção e acesso à conta", tab: "security" as const },
+                      { label: "Privacidade e dados", detail: "Exportar ou apagar seus dados", tab: "privacy" as const },
+                      { label: "Histórico e conversas arquivadas", detail: "Consultar e gerenciar conversas", tab: "archived" as const },
+                    ]).filter((item) => (item.label + " " + item.detail).toLocaleLowerCase("pt-BR").includes(settingsSearch.toLocaleLowerCase("pt-BR"))).map((item) => (
+                      <button className="settings-home-row" type="button" key={item.tab} onClick={() => { setSettingsTab(item.tab); setSettingsSearch(""); }}><Search size={18} /><span>{item.label}<small>{item.detail}</small></span><ChevronRight size={18} /></button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
             <div className="settings-layout">
               <nav className="settings-tabs" aria-label="Seções das configurações">
                 <button type="button" className={"settings-tab" + (settingsTab === "personalization" ? " active" : "")} onClick={() => setSettingsTab("personalization")}><SlidersHorizontal size={16} /><span>Personalização</span></button>
@@ -674,9 +734,10 @@ export default function Home() {
                 </div></div>}
               </div>
             </div>
+            )}
             <footer className="settings-footer">
-              <span>Salvo automaticamente nesta conta e neste navegador.</span>
-              <button type="button" onClick={() => setSettingsOpen(false)}>Concluir</button>
+              <span>{settingsTab === "home" ? "Preferências salvas automaticamente." : "Salvo automaticamente nesta conta e neste navegador."}</span>
+              <button type="button" onClick={() => settingsTab === "home" ? setSettingsOpen(false) : setSettingsTab("home")}>{settingsTab === "home" ? "Fechar" : "Voltar"}</button>
             </footer>
           </section>
         </div>

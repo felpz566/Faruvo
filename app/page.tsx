@@ -596,10 +596,6 @@ export default function Home() {
                 <button type="button" className={"settings-tab" + (settingsTab === "security" ? " active" : "")} onClick={() => setSettingsTab("security")}><LockKeyhole size={17} /><span>Segurança e login</span></button>
                 <button type="button" className={"settings-tab" + (settingsTab === "privacy" ? " active" : "")} onClick={() => setSettingsTab("privacy")}><ShieldCheck size={17} /><span>Privacidade e dados</span></button>
                 <button type="button" className={"settings-tab" + (settingsTab === "archived" ? " active" : "")} onClick={() => { setSettingsTab("archived"); setShowDeleteArchivedConfirm(false); setConfirmDeleteArchived(false); }}><Archive size={17} /><span>Conversas arquivadas</span></button>
-                <div className="settings-nav-account">
-                  {session.user?.image ? <img src={session.user.image} alt="" /> : <span>{(settings.displayName || session.user?.name || "F").slice(0,1).toUpperCase()}</span>}
-                  <div><strong>{settings.displayName || session.user?.name || "Sua conta"}</strong><small>{session.user?.email}</small></div>
-                </div>
               </nav>
               <div className="settings-content">
                 {settingsTab === "personalization" && <div className="settings-tab-panel"><div className="settings-section">
@@ -648,7 +644,6 @@ export default function Home() {
                 <label className="settings-field"><span>Nome de exibição</span>
                   <input value={settings.displayName} maxLength={40} onChange={(event) => setSettings((current) => ({ ...current, displayName: event.target.value }))} placeholder={session.user?.name || "Seu nome"} />
                 </label>
-                <div className="settings-account-email"><span>Conta Google</span><strong>{session.user?.email}</strong></div>
 </div></div>}
                 {settingsTab === "privacy" && <div className="settings-tab-panel"><div className="settings-section">
                 <div className="settings-section-title"><Database size={16} /><div><strong>Privacidade e dados</strong><small>Exporte ou apague os dados guardados neste navegador.</small></div></div>

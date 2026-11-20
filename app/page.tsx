@@ -584,13 +584,6 @@ export default function Home() {
         <div className="settings-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
           <section className="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
             <header className="settings-header">
-              <button className="settings-back-button" type="button" aria-label={settingsTab === "home" ? "Fechar configurações" : "Voltar às configurações"} onClick={() => settingsTab === "home" ? setSettingsOpen(false) : setSettingsTab("home")}>
-                {settingsTab === "home" ? <X size={20} /> : <ChevronLeft size={22} />}
-              </button>
-              <h2 id="settings-title">{settingsTab === "home" ? "Configurações" : ({ personalization: "Personalização", security: "Segurança e login", account: "Conta e perfil", privacy: "Privacidade e dados", archived: "Histórico e dados" } as const)[settingsTab]}</h2>
-              <button className="settings-info-button" type="button" aria-label="Informações sobre as configurações" title="Configurações do Faruvo"><Info size={19} /></button>
-            </header>
-            <header className="settings-header">
               <div className="settings-heading-copy"><span>FARUVO / PREFERÊNCIAS</span><h2 id="settings-title">Configurações</h2></div>
               <button className="icon-button" type="button" aria-label="Fechar configurações" onClick={() => setSettingsOpen(false)}><X size={19} /></button>
             </header>

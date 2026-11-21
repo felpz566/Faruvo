@@ -146,7 +146,7 @@ function finalizerPrompt(task: "programming" | "reasoning") {
   ].join("\n");
 }
 
-function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojiFrequency?: string; instructions?: string; detail?: string }, searchMode: "off" | "search" | "deep" = "off") {
+function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojiFrequency?: string; instructions?: string; detail?: string }, searchMode: "off" | "auto" | "search" | "deep" = "auto") {
   const encoder = new TextEncoder();
   const taskId = crypto.randomUUID();
 
@@ -223,10 +223,16 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         const history = toModelMessages(messages);
         let finalMessages = history;
         let finalSystem = systemPrompt(taskKind, mode);
+        const currentDateTime = new Intl.DateTimeFormat("pt-BR", {
+          dateStyle: "full",
+          timeStyle: "long",
+          timeZone: "America/Sao_Paulo",
+        }).format(new Date());
+        finalSystem += "\n\nREFERÊNCIA TEMPORAL OFICIAL: Agora é " + currentDateTime + " (fuso horário de Brasília, America/Sao_Paulo). Use esta data como verdade absoluta para interpretar hoje, ontem, amanhã, este ano e datas relativas. Nunca trate 2025 como ano atual por causa dos dados de treinamento. Se uma data de lançamento, evento ou informação puder ter mudado, verifique na web.";
         if (searchMode !== "off") {
           finalSystem += searchMode === "deep"
-            ? "\\n\\nPESQUISA PROFUNDA ATIVADA: pesquise em várias fontes confiáveis, compare informações, priorize fontes primárias e recentes, confira datas e divergências. Não invente resultados. Inclua links Markdown para as fontes usadas e deixe claro quando não encontrar confirmação."
-            : "\\n\\nPESQUISA NA WEB ATIVADA: consulte a web para responder com informações atuais. Priorize fontes confiáveis e recentes, confira a data da informação e inclua links Markdown para as fontes usadas. Não invente resultados nem diga que pesquisou se a ferramenta falhar.";
+            ? "\n\nPESQUISA PROFUNDA ATIVADA: pesquise em várias fontes confiáveis, compare informações, priorize fontes primárias e recentes, confira datas e divergências. Não invente resultados. Inclua links Markdown para as fontes usadas e deixe claro quando não encontrar confirmação."
+            : "\n\nPESQUISA NA WEB ATIVADA: consulte a web para responder com informações atuais. Priorize fontes confiáveis e recentes, confira a data da informação e inclua links Markdown para as fontes usadas. Não invente resultados nem diga que pesquisou se a ferramenta falhar.";
         }
         let preferenceGuidance = "";
         if (mode !== "training" && preferences) {
@@ -455,6 +461,6 @@ export async function POST(request: NextRequest) {
     detail: ["concise", "balanced", "detailed"].includes(String(rawPreferences.detail)) ? String(rawPreferences.detail) : "balanced",
   };
 
-  const searchMode = body.searchMode === "search" || body.searchMode === "deep" ? body.searchMode : "off";
+  const searchMode = body.searchMode === "off" ? "off" : body.searchMode === "search" || body.searchMode === "deep" ? body.searchMode : "auto";
   return createSseResponse(request, body.messages as ChatMessage[], token, mode, trainingExamples, preferences, searchMode);
 }

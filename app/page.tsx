@@ -98,6 +98,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [pendingForm, setPendingForm] = useState<ClarificationForm | null>(null);
   const [showTools, setShowTools] = useState(false);
+  const [searchMode, setSearchMode] = useState<"off" | "search" | "deep">("off");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarSearchOpen, setSidebarSearchOpen] = useState(false);
@@ -308,6 +309,7 @@ export default function Home() {
         body: JSON.stringify({
           messages: nextMessages,
           mode,
+          searchMode,
           preferences: {
             tone: settings.tone,
             emojiFrequency: settings.emojiFrequency,
@@ -783,13 +785,13 @@ export default function Home() {
                   </button>
                   <div className="tool-menu-wrap">
                     <button className="tool-button" type="button" onClick={() => setShowTools((value) => !value)}>
-                      <Globe2 size={15} /> Ferramentas <ChevronDown size={14} />
+                      <Globe2 size={15} /> {searchMode === "search" ? "Pesquisar" : searchMode === "deep" ? "Pesquisa profunda" : "Ferramentas"} <ChevronDown size={14} />
                     </button>
                     {showTools && (
                       <div className="tool-popover">
-                        <button type="button"><Search size={15} /> Pesquisar</button>
-                        <button type="button"><Globe2 size={15} /> Pesquisa profunda</button>
-                        <button type="button"><Sparkles size={15} /> Pensar mais</button>
+                        <button type="button" className={searchMode === "search" ? "active" : ""} aria-pressed={searchMode === "search"} onClick={() => { setSearchMode((current) => current === "search" ? "off" : "search"); setShowTools(false); }}><Search size={15} /> Pesquisar {searchMode === "search" ? "✓" : ""}</button>
+                        <button type="button" className={searchMode === "deep" ? "active" : ""} aria-pressed={searchMode === "deep"} onClick={() => { setSearchMode((current) => current === "deep" ? "off" : "deep"); setShowTools(false); }}><Globe2 size={15} /> Pesquisa profunda {searchMode === "deep" ? "✓" : ""}</button>
+                        <button type="button" onClick={() => { setSearchMode("off"); setShowTools(false); }}><Sparkles size={15} /> Pensar mais</button>
                       </div>
                     )}
                   </div>

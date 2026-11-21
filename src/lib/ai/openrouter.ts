@@ -13,6 +13,7 @@ export interface CompletionOptions {
   messages: Array<{ role: "system" | "user" | "assistant"; content: string | Array<Record<string, unknown>> }>;
   signal: AbortSignal;
   onToken?: (token: string) => void;
+  searchMode?: "off" | "search" | "deep";
 }
 
 function extractText(content: string | Array<{ type?: string; text?: string }> | undefined) {
@@ -32,6 +33,7 @@ export async function streamOpenRouterCompletion({
   messages,
   signal,
   onToken,
+  searchMode = "off",
 }: CompletionOptions): Promise<string> {
   const response = await fetch(OPENROUTER_CHAT_URL, {
     method: "POST",
@@ -47,6 +49,14 @@ export async function streamOpenRouterCompletion({
       stream: true,
       max_tokens: 6000,
       temperature: 0.65,
+      ...(searchMode !== "off" ? {
+        tools: [{
+          type: "openrouter:web_search",
+          parameters: searchMode === "deep"
+            ? { engine: "exa", mode: "deep-lite", max_results: 8, max_total_results: 20, max_uses: 4, search_context_size: "high" }
+            : { engine: "exa", mode: "auto", max_results: 5, max_total_results: 8, max_uses: 2, search_context_size: "medium" },
+        }],
+      } : {}),
     }),
     signal,
   });

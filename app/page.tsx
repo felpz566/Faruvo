@@ -98,7 +98,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [pendingForm, setPendingForm] = useState<ClarificationForm | null>(null);
   const [showTools, setShowTools] = useState(false);
-  const [searchMode, setSearchMode] = useState<"off" | "search" | "deep">("off");
+  const [searchMode, setSearchMode] = useState<"auto" | "off" | "search" | "deep">("auto");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarSearchOpen, setSidebarSearchOpen] = useState(false);
@@ -789,9 +789,9 @@ export default function Home() {
                     </button>
                     {showTools && (
                       <div className="tool-popover">
-                        <button type="button" className={searchMode === "search" ? "active" : ""} aria-pressed={searchMode === "search"} onClick={() => { setSearchMode((current) => current === "search" ? "off" : "search"); setShowTools(false); }}><Search size={15} /> Pesquisar {searchMode === "search" ? "✓" : ""}</button>
-                        <button type="button" className={searchMode === "deep" ? "active" : ""} aria-pressed={searchMode === "deep"} onClick={() => { setSearchMode((current) => current === "deep" ? "off" : "deep"); setShowTools(false); }}><Globe2 size={15} /> Pesquisa profunda {searchMode === "deep" ? "✓" : ""}</button>
-                        <button type="button" onClick={() => { setSearchMode("off"); setShowTools(false); }}><Sparkles size={15} /> Pensar mais</button>
+                        <button type="button" className={searchMode === "search" ? "active" : ""} aria-pressed={searchMode === "search"} onClick={() => { setSearchMode((current) => current === "search" ? "auto" : "search"); setShowTools(false); }}><Search size={15} /> Pesquisar {searchMode === "search" ? "✓" : ""}</button>
+                        <button type="button" className={searchMode === "deep" ? "active" : ""} aria-pressed={searchMode === "deep"} onClick={() => { setSearchMode((current) => current === "deep" ? "auto" : "deep"); setShowTools(false); }}><Globe2 size={15} /> Pesquisa profunda {searchMode === "deep" ? "✓" : ""}</button>
+                        <button type="button" onClick={() => { setSearchMode("auto"); setShowTools(false); }}><Sparkles size={15} /> Pensar mais</button>
                       </div>
                     )}
                   </div>

@@ -209,3 +209,29 @@
 @media (prefers-reduced-motion: reduce) {
   .plan-cta { transition: none; }
 }
+
+
+/* Faruvo brand system — plans */
+.plans-page { background: radial-gradient(ellipse at 50% -15%, rgba(102,145,115,.16), transparent 48%), #0d1110; color: #edf3ee; }
+.plans-topbar { border-bottom-color: #293831; background: rgba(13,17,16,.72); backdrop-filter: blur(16px); }
+.plans-back { color: #c6d5cb; }
+.plans-breadcrumb { color: #b6c8bc; }
+.plans-content { padding-top: 84px; }
+.plans-eyebrow { color: #a9c6b1; letter-spacing: .17em; }
+.plans-heading h1 { color: #f0f6f1; font-weight: 650; letter-spacing: -1.9px; }
+.plans-heading p { color: #9eaea3; }
+.plan-card { position: relative; border-color: #304238; border-radius: 16px; background: linear-gradient(150deg,#18221c,#141b17); box-shadow: 0 18px 50px rgba(0,0,0,.16); transition: transform .2s ease,border-color .2s ease,background .2s ease; }
+.plan-card:hover { transform: translateY(-3px); border-color: #587260; }
+.plan-card-featured { border-color: #789780; background: linear-gradient(150deg,#21352a,#17231c); box-shadow: 0 22px 60px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.04); }
+.plan-note { padding: 5px 8px; border: 1px solid #496650; border-radius: 999px; background: #2a4030; color: #cce1d0; }
+.plan-price { color: #f0f6f1; }
+.plan-divider { background: #304238; }
+.plan-features li { color: #c1d0c6; }
+.plan-features svg { color: #a8c9b1; }
+.plan-cta { min-height: 44px; border-color: #526b59; border-radius: 9px; color: #dbe9df; }
+.plan-cta:hover { border-color: #91b19a; background: #203127; }
+.plan-cta.primary { border-color: #c3dccb; background: #c3dccb; color: #17271c; }
+.plan-cta.primary:hover { background: #e0eee3; }
+.plans-footnote { color: #829087; }
+@media(max-width:850px) { .plans-content { padding-top: 55px; } .plan-card:hover { transform: none; } }
+@media(max-width:520px) { .plans-content { padding-top: 43px; } .plans-heading h1 { font-size: 33px; } }

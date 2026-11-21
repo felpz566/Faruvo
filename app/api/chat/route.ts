@@ -232,7 +232,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         if (searchMode !== "off") {
           finalSystem += searchMode === "deep"
             ? "\n\nPESQUISA PROFUNDA ATIVADA: pesquise em várias fontes confiáveis, compare informações, priorize fontes primárias e recentes, confira datas e divergências. Não invente resultados. Inclua links Markdown para as fontes usadas e deixe claro quando não encontrar confirmação."
-            : "\n\nPESQUISA NA WEB ATIVADA: consulte a web para responder com informações atuais. Priorize fontes confiáveis e recentes, confira a data da informação e inclua links Markdown para as fontes usadas. Não invente resultados nem diga que pesquisou se a ferramenta falhar.";
+            : "\n\nPESQUISA AUTOMÁTICA NA WEB ATIVADA: decida por conta própria quando pesquisar. Pesquise automaticamente sempre que a pergunta envolver fatos atuais ou recentes, datas, lançamentos, preços, notícias, versões, disponibilidade, mudanças após seu conhecimento de treinamento, ou quando você não tiver confiança suficiente para responder. Para perguntas estáveis e simples, responda sem pesquisar. Se estiver em dúvida ou não souber, pesquise antes de responder em vez de chutar. Priorize fontes primárias e recentes, confira datas, compare fontes quando necessário e inclua links Markdown das fontes usadas. Se a busca falhar ou não encontrar evidência, diga isso claramente e não invente.";
         }
         let preferenceGuidance = "";
         if (mode !== "training" && preferences) {

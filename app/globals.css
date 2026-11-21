@@ -2191,3 +2191,46 @@ button, a, .nav-link { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Faruvo brand system — AI Training */
+.training-page { min-height:100vh; background:radial-gradient(ellipse at 55% -16%,rgba(92,130,108,.13),transparent 46%),#0d1110; color:#edf3ee; }
+.training-topbar { border-bottom-color:#293831; background:rgba(13,17,16,.78); backdrop-filter:blur(16px); color:#a9b9af; }
+.training-back { color:#c5d7ca; }
+.training-content { width:min(1080px,calc(100% - 48px)); padding-top:48px; }
+.training-title-row h1 { color:#f0f6f1; font-size:35px; font-weight:650; letter-spacing:-1.4px; }
+.training-title-row p { color:#9eaea3; }
+.training-eyebrow { color:#a9c6b1; letter-spacing:.15em; }
+.dataset-count { border-color:#3b5143; border-radius:12px; background:#17231c; }
+.dataset-count strong { color:#dcebe0; }
+.training-notice { border-color:#3b5143; border-radius:13px; background:linear-gradient(145deg,#19251e,#141c17); }
+.training-notice strong { color:#dcebe0; }
+.training-notice p { color:#aab9af; line-height:1.75; }
+.training-panel { border-color:#304238; border-radius:15px; background:linear-gradient(155deg,#17211b,#131a16); box-shadow:0 18px 48px rgba(0,0,0,.15); }
+.training-panel-heading { border-bottom-color:#2e4035; }
+.training-panel-heading h2 { color:#eaf2ec; }
+.training-panel-heading p { color:#98a99e; }
+.dataset-new-chat,.training-approve,.dataset-tools button,.dataset-tools label { border-color:#405748; border-radius:9px; background:#203027; color:#d7e7db; }
+.dataset-new-chat:hover,.dataset-tools button:hover,.dataset-tools label:hover { background:#2b4032; }
+.training-chat-message { border-bottom-color:#2d4034; }
+.training-chat-role { color:#a9c2b0; }
+.training-chat-content { color:#dce6df; }
+.training-chat-composer { border-color:#405748; border-radius:13px; background:#141e18; }
+.training-composer-main textarea { color:#edf4ef; }
+.training-composer-main textarea::placeholder { color:#829489; }
+.training-attach { color:#b0c2b5; }
+.training-send { border-radius:9px; background:#c3dccb; color:#17271c; }
+.training-send:hover { background:#e0eee3; }
+.training-chat-hint,.training-feedback { color:#8c9c91; }
+.dataset-search { border-color:#3a5042; border-radius:10px; background:#111914; }
+.dataset-search input { color:#e5eee7; }
+.dataset-entry { border-color:#34483a; border-radius:12px; background:#19231d; }
+.dataset-entry-top span { color:#b7d0bd; }
+.dataset-question { color:#edf4ef; }
+.dataset-approved-answer { border-left-color:#8caf96; background:#202e25; }
+.dataset-approved-answer b { color:#dcebe0; }
+.training-preview { border-color:#3a5042; border-radius:11px; background:#111914; }
+.training-preview-heading { border-bottom-color:#2e4035; }
+.training-preview-heading>div:first-child { color:#d9e8dd; }
+.training-preview-actions button { border-color:#405748; border-radius:8px; background:#1d2a22; color:#d4e3d8; }
+@media(max-width:700px) { .training-content { width:calc(100% - 28px); padding-top:30px; } .training-title-row h1 { font-size:30px; } .training-panel { border-radius:12px; } }

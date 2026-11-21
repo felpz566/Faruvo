@@ -39,27 +39,27 @@ function resolveRequestedDomains(messages: CompletionOptions["messages"]): strin
   const domains = new Set<string>();
 
   const sourceMap: Array<[RegExp, string]> = [
-    [/\\b(youtube|youtube\\.com)\\b/i, "youtube.com"],
-    [/\\b(wikipedia|wikip[eé]dia)\\b/i, "wikipedia.org"],
-    [/\\b(reddit)\\b/i, "reddit.com"],
-    [/\\b(github)\\b/i, "github.com"],
-    [/\\b(tiktok)\\b/i, "tiktok.com"],
-    [/\\b(instagram)\\b/i, "instagram.com"],
-    [/\\b(twitter|\\bx\\b)\\b/i, "x.com"],
-    [/\\b(linkedin)\\b/i, "linkedin.com"],
-    [/\\b( imdb )\\b/i, "imdb.com"],
+    [/\b(youtube|youtube\.com)\b/i, "youtube.com"],
+    [/\b(wikipedia|wikip[eé]dia)\b/i, "wikipedia.org"],
+    [/\b(reddit)\b/i, "reddit.com"],
+    [/\b(github)\b/i, "github.com"],
+    [/\b(tiktok)\b/i, "tiktok.com"],
+    [/\b(instagram)\b/i, "instagram.com"],
+    [/\b(twitter|\bx\b)\b/i, "x.com"],
+    [/\b(linkedin)\b/i, "linkedin.com"],
+    [/\b( imdb )\b/i, "imdb.com"],
   ];
   for (const [pattern, domain] of sourceMap) {
     if (pattern.test(lower)) domains.add(domain);
   }
 
-  const explicitSourceRequest = /\\b(pesquise|pesquisar|pesquisa|procure|buscar|busque|fontes?|informa[cç][oõ]es)\\b/i.test(lower);
+  const explicitSourceRequest = /\b(pesquise|pesquisar|pesquisa|procure|buscar|busque|fontes?|informa[cç][oõ]es)\b/i.test(lower);
   if (explicitSourceRequest) {
-    const urls = prompt.match(/(?:https?:\\/\\/)?(?:[a-z0-9-]+\\.)+[a-z]{2,}(?:\\/[a-z0-9_./-]*)?/gi) || [];
+    const urls = prompt.match(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[a-z0-9_./-]*)?/gi) || [];
     for (const raw of urls) {
       try {
-        const hostname = new URL(raw.startsWith("http") ? raw : "https://" + raw).hostname.toLowerCase().replace(/^www\\./, "");
-        if (hostname && hostname.length <= 253 && !/^\\d+(\\.\\d+){3}$/.test(hostname)) domains.add(hostname);
+        const hostname = new URL(raw.startsWith("http") ? raw : "https://" + raw).hostname.toLowerCase().replace(/^www\./, "");
+        if (hostname && hostname.length <= 253 && !/^\d+(\.\d+){3}$/.test(hostname)) domains.add(hostname);
       } catch { /* Ignore malformed user-provided domains. */ }
     }
   }
@@ -73,8 +73,8 @@ function requiresExplicitSearch(messages: CompletionOptions["messages"]) {
     : Array.isArray(lastUser?.content)
       ? lastUser.content.map((part) => typeof part.text === "string" ? part.text : "").join(" ")
       : "";
-  return /\\b(pesquise|pesquisar|pesquisa em|procure em|busque em|buscar em|fontes como|consulte)\\b/i.test(prompt) ||
-    /^\\s*quem\\s+(?:é|foi)\\s+.{2,}/i.test(prompt);
+  return /\b(pesquise|pesquisar|pesquisa em|procure em|busque em|buscar em|fontes como|consulte)\b/i.test(prompt) ||
+    /^\s*quem\s+(?:é|foi)\s+.{2,}/i.test(prompt);
 }
 
 export async function streamOpenRouterCompletion({

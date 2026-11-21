@@ -146,7 +146,7 @@ function finalizerPrompt(task: "programming" | "reasoning") {
   ].join("\n");
 }
 
-function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojiFrequency?: string; instructions?: string; detail?: string }) {
+function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojiFrequency?: string; instructions?: string; detail?: string }, searchMode: "off" | "search" | "deep" = "off") {
   const encoder = new TextEncoder();
   const taskId = crypto.randomUUID();
 
@@ -223,6 +223,11 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         const history = toModelMessages(messages);
         let finalMessages = history;
         let finalSystem = systemPrompt(taskKind, mode);
+        if (searchMode !== "off") {
+          finalSystem += searchMode === "deep"
+            ? "\\n\\nPESQUISA PROFUNDA ATIVADA: pesquise em várias fontes confiáveis, compare informações, priorize fontes primárias e recentes, confira datas e divergências. Não invente resultados. Inclua links Markdown para as fontes usadas e deixe claro quando não encontrar confirmação."
+            : "\\n\\nPESQUISA NA WEB ATIVADA: consulte a web para responder com informações atuais. Priorize fontes confiáveis e recentes, confira a data da informação e inclua links Markdown para as fontes usadas. Não invente resultados nem diga que pesquisou se a ferramenta falhar.";
+        }
         let preferenceGuidance = "";
         if (mode !== "training" && preferences) {
           const toneGuidance: Record<string, string> = {
@@ -275,6 +280,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
               messages: [{ role: "system", content: finalSystem }, ...history],
               signal: request.signal,
               onToken: (value) => send({ type: "token", token: value, taskId }),
+              searchMode,
             });
           } catch (error) {
             generating("failed", error instanceof Error ? error.message : "Falha ao gerar o projeto.");
@@ -295,6 +301,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
               model,
               messages: [{ role: "system", content: finalSystem }, ...history],
               signal: request.signal,
+              searchMode,
             });
           } catch (error) {
             stage("failed", error instanceof Error ? error.message : "Falha na etapa especializada.");
@@ -400,7 +407,7 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "A solicitação é grande demais." }, { status: 413 });
   }
 
-  let body: { messages?: unknown; trainingExamples?: unknown; mode?: unknown; preferences?: unknown };
+  let body: { messages?: unknown; trainingExamples?: unknown; mode?: unknown; preferences?: unknown; searchMode?: unknown };
   try {
     const parsed = await readLimitedJson(request);
     if (parsed.tooLarge) return Response.json({ error: "A solicitação é grande demais." }, { status: 413 });
@@ -448,5 +455,6 @@ export async function POST(request: NextRequest) {
     detail: ["concise", "balanced", "detailed"].includes(String(rawPreferences.detail)) ? String(rawPreferences.detail) : "balanced",
   };
 
-  return createSseResponse(request, body.messages as ChatMessage[], token, mode, trainingExamples, preferences);
+  const searchMode = body.searchMode === "search" || body.searchMode === "deep" ? body.searchMode : "off";
+  return createSseResponse(request, body.messages as ChatMessage[], token, mode, trainingExamples, preferences, searchMode);
 }

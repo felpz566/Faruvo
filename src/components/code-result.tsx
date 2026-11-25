@@ -10,16 +10,16 @@ export type GeneratedCodeFile = CodeFile & { id: string; messageId: string };
 export function collectGeneratedFiles(messages: Array<{ id: string; content: string }>): GeneratedCodeFile[] {
   const files: GeneratedCodeFile[] = [];
   for (const message of messages) {
-    const pattern = /```([^\\n`]*)\\n([\\s\\S]*?)```/g;
+    const pattern = /\`\`\`([^\n\`]*)\n([\s\S]*?)\`\`\`/g;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(message.content)) !== null) {
       const info = match[1].trim();
-      const language = (info.split(/\\s+/)[0] || "text").toLowerCase();
-      const explicitName = info.match(/(?:filename|file|path)=([\\w./@-]+)/i)?.[1] || info.split(/\\s+/).slice(1).find((part) => /[./]/.test(part));
-      const source = match[2].replace(/^\\n+|\\n+$/g, "");
+      const language = (info.split(/\s+/)[0] || "text").toLowerCase();
+      const explicitName = info.match(/(?:filename|file|path)=([\w./@-]+)/i)?.[1] || info.split(/\s+/).slice(1).find((part) => /[./]/.test(part));
+      const source = match[2].replace(/^\n+|\n+$/g, "");
       if (!source.trim()) continue;
       const filename = explicitName || filenameFor(language, files.length);
-      files.push({ id: `${message.id}-${files.length}`, messageId: message.id, language, source, filename });
+      files.push({ id: message.id + "-" + files.length, messageId: message.id, language, source, filename });
     }
   }
   return files;
@@ -54,12 +54,14 @@ export function CodeResult({ content }: { content: string }) {
   const [previewVisible, setPreviewVisible] = useState(true);
   const { html, files, explanation } = useMemo(() => {
     const blocks: CodeFile[] = [];
-    const pattern = /```([^\n` ]+)?[^\n`]*\n([\s\S]*?)```/g;
+    const pattern = /```([^\n`]*)\n([\s\S]*?)```/g;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(content)) !== null) {
-      const language = (match[1] || "text").trim().toLowerCase();
+      const info = (match[1] || "text").trim();
+      const language = (info.split(/\s+/)[0] || "text").toLowerCase();
+      const explicitName = info.match(/(?:filename|file|path)=([\w./@-]+)/i)?.[1] || info.split(/\s+/).slice(1).find((part) => /[./]/.test(part));
       const source = match[2].replace(/^\n+|\n+$/g, "");
-      blocks.push({ language, source, filename: filenameFor(language, blocks.length) });
+      blocks.push({ language, source, filename: explicitName || filenameFor(language, blocks.length) });
     }
     const preview = blocks.find((block) => block.language === "html" || block.language === "htm");
     const narrative = content.replace(pattern, "").replace(/\n{3,}/g, "\n\n").trim();

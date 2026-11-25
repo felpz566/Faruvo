@@ -5,6 +5,25 @@ import { Code2, Copy, Download, Eye, EyeOff, Maximize2, Share2 } from "lucide-re
 import { MarkdownContent } from "@/components/markdown-content";
 
 type CodeFile = { language: string; source: string; filename: string };
+export type GeneratedCodeFile = CodeFile & { id: string; messageId: string };
+
+export function collectGeneratedFiles(messages: Array<{ id: string; content: string }>): GeneratedCodeFile[] {
+  const files: GeneratedCodeFile[] = [];
+  for (const message of messages) {
+    const pattern = /```([^\\n`]*)\\n([\\s\\S]*?)```/g;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(message.content)) !== null) {
+      const info = match[1].trim();
+      const language = (info.split(/\\s+/)[0] || "text").toLowerCase();
+      const explicitName = info.match(/(?:filename|file|path)=([\\w./@-]+)/i)?.[1] || info.split(/\\s+/).slice(1).find((part) => /[./]/.test(part));
+      const source = match[2].replace(/^\\n+|\\n+$/g, "");
+      if (!source.trim()) continue;
+      const filename = explicitName || filenameFor(language, files.length);
+      files.push({ id: `${message.id}-${files.length}`, messageId: message.id, language, source, filename });
+    }
+  }
+  return files;
+}
 
 function extensionFor(language: string) {
   const key = language.toLowerCase().trim();
@@ -101,7 +120,7 @@ export function CodeResult({ content }: { content: string }) {
       {files.length > 0 && (
         <div className="code-disclosure">
           <button className="code-disclosure-toggle" type="button" onClick={() => setShowCode((value) => !value)}>
-            <Code2 size={16} /> {showCode ? "Ocultar arquivos" : "Ver arquivos"} <span>{files.length} arquivo(s)</span>
+            <Code2 size={16} /> {showCode ? "Recolher código" : "Ver código"} <span>{files.length} arquivo(s)</span>
           </button>
           {showCode && currentFile && (
             <section className="code-files-panel">

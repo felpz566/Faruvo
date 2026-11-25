@@ -10,7 +10,7 @@ export type GeneratedCodeFile = CodeFile & { id: string; messageId: string };
 export function collectGeneratedFiles(messages: Array<{ id: string; content: string }>): GeneratedCodeFile[] {
   const files: GeneratedCodeFile[] = [];
   for (const message of messages) {
-    const pattern = /\`\`\`([^\n\`]*)\n([\s\S]*?)\`\`\`/g;
+    const pattern = /```([^\n`]*)\n([\s\S]*?)```/g;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(message.content)) !== null) {
       const info = match[1].trim();

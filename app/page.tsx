@@ -46,7 +46,8 @@ import {
 import { LiveActivity } from "@/components/live-activity";
 import { ClarificationFormCard } from "@/components/clarification-form-card";
 import { MarkdownContent } from "@/components/markdown-content";
-import { CodeResult } from "@/components/code-result";
+import { CodeResult, collectGeneratedFiles } from "@/components/code-result";
+import { GeneratedFilesPanel } from "@/components/generated-files-panel";
 import type { ActivityEvent } from "@/types/activity";
 import type { ChatMessage, ChatStreamEvent, ClarificationForm } from "@/types/chat";
 
@@ -98,6 +99,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [pendingForm, setPendingForm] = useState<ClarificationForm | null>(null);
   const [showTools, setShowTools] = useState(false);
+  const [filesPanelOpen, setFilesPanelOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<"auto" | "off" | "search" | "deep">("auto");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -383,11 +385,17 @@ export default function Home() {
         buffer = frames.pop() ?? "";
         for (const frame of frames) processFrame(frame);
       }
+      buffer += decoder.decode();
       if (buffer.trim()) processFrame(buffer);
 
-      setMessages((current) => current.filter((message) =>
-        message.id !== assistantMessage.id || message.content.length > 0
-      ));
+      setMessages((current) => {
+        const assistant = current.find((message) => message.id === assistantMessage.id);
+        if (!assistant?.content.trim()) {
+          setError("A resposta terminou sem conteúdo. Tente enviar a mensagem novamente.");
+          return current.filter((message) => message.id !== assistantMessage.id);
+        }
+        return current;
+      });
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Não foi possível concluir a solicitação.";
       setMessages((current) => current.filter((item) =>
@@ -409,10 +417,8 @@ export default function Home() {
   }
 
   function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      void sendMessage();
-    }
+    // Enter sempre insere uma quebra de linha. O envio é feito somente pelo botão.
+    if (event.key === "Enter") return;
   }
 
   function exportPersonalData() {
@@ -698,6 +704,7 @@ export default function Home() {
         <header className="topbar">
           <button className="icon-button menu-toggle" aria-label="Abrir menu" onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setSidebarOpen(true); else setSidebarCollapsed((value) => !value); }}><Menu size={20} /></button>
           <button className="model-button">{mode === "code" ? "Faruvo Code" : "Faruvo"} <ChevronDown size={15} /></button>
+          {collectGeneratedFiles(messages).length > 0 && <button className="files-tab-button" type="button" onClick={() => setFilesPanelOpen(true)}><FileText size={15} /> Arquivos <span>{collectGeneratedFiles(messages).length}</span></button>}
         </header>
 
         <div className="conversation">
@@ -722,7 +729,7 @@ export default function Home() {
                   <article className={`chat-message ${message.role}`}>
                     <div className="message-body">
                       {message.content ? (
-                        mode === "code" && message.role === "assistant" ? <CodeResult content={message.content} /> : <MarkdownContent content={message.content} />
+                        message.role === "assistant" ? <CodeResult content={message.content} /> : <MarkdownContent content={message.content} />
                       ) : null}
                     </div>
                   </article>
@@ -810,6 +817,7 @@ export default function Home() {
             <div className="composer-footnote">O Faruvo pode cometer erros. Verifique informações importantes.</div>
           </div>
         </div>
+        {filesPanelOpen && <GeneratedFilesPanel messages={messages} onClose={() => setFilesPanelOpen(false)} />}
       </section>
     </main>
   );

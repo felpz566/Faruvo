@@ -351,6 +351,7 @@ export default function Home() {
       const decoder = new TextDecoder();
       let buffer = "";
       let streamedText = "";
+      let receivedForm = false;
 
       const processFrame = (frame: string) => {
         const dataLine = frame.split(/\r?\n/).find((line) => line.startsWith("data:"));
@@ -364,6 +365,7 @@ export default function Home() {
         }
 
         if (payload.type === "form" && payload.form) {
+          receivedForm = true;
           setPendingForm(payload.form);
         } else if (payload.type === "activity" && payload.event) {
           updateActivity(payload.event);
@@ -390,7 +392,7 @@ export default function Home() {
       buffer += decoder.decode();
       if (buffer.trim()) processFrame(buffer);
 
-      if (!streamedText.trim()) {
+      if (!streamedText.trim() && !receivedForm) {
         setMessages((current) => current.filter((message) => message.id !== assistantMessage.id));
         setError("A resposta terminou sem conteúdo. Tente enviar a mensagem novamente.");
       }

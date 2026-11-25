@@ -353,7 +353,7 @@ export default function Home() {
       let streamedText = "";
 
       const processFrame = (frame: string) => {
-        const dataLine = frame.split("\n").find((line) => line.startsWith("data:"));
+        const dataLine = frame.split(/\r?\n/).find((line) => line.startsWith("data:"));
         if (!dataLine) return;
 
         let payload: ChatStreamEvent;
@@ -383,7 +383,7 @@ export default function Home() {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const frames = buffer.split("\n\n");
+        const frames = buffer.split(/\r?\n\r?\n/);
         buffer = frames.pop() ?? "";
         for (const frame of frames) processFrame(frame);
       }

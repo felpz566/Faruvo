@@ -235,3 +235,21 @@
 .plans-footnote { color: #829087; }
 @media(max-width:850px) { .plans-content { padding-top: 55px; } .plan-card:hover { transform: none; } }
 @media(max-width:520px) { .plans-content { padding-top: 43px; } .plans-heading h1 { font-size: 33px; } }
+
+
+/* Faruvo plans — consistent product language */
+.plans-page{background:#0b100d;color:#edf2ed}.plans-topbar{height:60px;border-bottom-color:#26342b;background:#0f1712;backdrop-filter:none}
+.plans-back{color:#c7d4c9;font-size:12px}.plans-content{width:min(1100px,calc(100% - 56px));padding-top:76px}
+.plans-heading{max-width:620px;margin-bottom:42px}.plans-eyebrow{color:#9eb8a2;font-size:9px;letter-spacing:.16em}
+.plans-heading h1{font-size:clamp(31px,4.2vw,42px);font-weight:620;letter-spacing:-1.8px}.plans-heading p{color:#9ba99e;font-size:13px}
+.plans-grid{gap:12px}.plan-card{padding:25px 24px 22px;border-color:#2e3e33;border-radius:11px;background:#121a15;box-shadow:none;transition:border-color .18s ease,transform .18s ease}
+.plan-card:hover{transform:translateY(-2px);border-color:#627c67}.plan-card-featured{border-color:#718c75;background:#17231a;box-shadow:inset 0 1px rgba(255,255,255,.025)}
+.plan-name-row h2{font-size:18px;letter-spacing:-.45px}.plan-note{padding:4px 8px;border:1px solid #405a45;border-radius:5px;background:#1e3022;color:#c5d9c7;font-size:9px}
+.plan-description{color:#9eaca1;font-size:11px}.plan-price{font-size:30px;letter-spacing:-1.2px}
+.plan-divider{margin:20px 0 17px;background:#2b3a30}.plan-includes{color:#d9e3da;font-size:10px}
+.plan-features{gap:12px}.plan-features li{color:#bdc9bf;font-size:10px}.plan-features svg{color:#9fbea4}
+.plan-cta{min-height:42px;border-color:#435a48;border-radius:7px;font-size:10px}.plan-cta:hover{border-color:#809b83;background:#1b2a1e}
+.plan-cta.primary{border-color:#c3d8c6;background:#c3d8c6;color:#142018}.plan-cta.primary:hover{background:#dceadd}
+.plans-footnote{color:#7f8d82;font-size:9px}
+@media(max-width:850px){.plans-content{padding-top:48px}}
+@media(max-width:520px){.plans-content{width:calc(100% - 32px);padding-top:40px}.plans-heading{margin-bottom:28px}.plans-heading h1{font-size:32px;letter-spacing:-1.25px}.plan-card{padding:20px 17px 18px}}

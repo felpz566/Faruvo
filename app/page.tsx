@@ -350,6 +350,7 @@ export default function Home() {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let streamedText = "";
 
       const processFrame = (frame: string) => {
         const dataLine = frame.split("\n").find((line) => line.startsWith("data:"));
@@ -367,9 +368,10 @@ export default function Home() {
         } else if (payload.type === "activity" && payload.event) {
           updateActivity(payload.event);
         } else if (payload.type === "token" && payload.token) {
+          streamedText += payload.token;
           setMessages((current) => current.map((message) =>
             message.id === assistantMessage.id
-              ? { ...message, content: message.content + payload.token }
+              ? { ...message, content: streamedText }
               : message
           ));
         } else if (payload.type === "error") {
@@ -388,14 +390,10 @@ export default function Home() {
       buffer += decoder.decode();
       if (buffer.trim()) processFrame(buffer);
 
-      setMessages((current) => {
-        const assistant = current.find((message) => message.id === assistantMessage.id);
-        if (!assistant?.content.trim()) {
-          setError("A resposta terminou sem conteúdo. Tente enviar a mensagem novamente.");
-          return current.filter((message) => message.id !== assistantMessage.id);
-        }
-        return current;
-      });
+      if (!streamedText.trim()) {
+        setMessages((current) => current.filter((message) => message.id !== assistantMessage.id));
+        setError("A resposta terminou sem conteúdo. Tente enviar a mensagem novamente.");
+      }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Não foi possível concluir a solicitação.";
       setMessages((current) => current.filter((item) =>

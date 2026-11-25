@@ -114,7 +114,7 @@ function systemPrompt(task: "writing" | "programming" | "reasoning", mode: "chat
   if (task === "programming") {
     base.push(
       "Priorize correção técnica, código executável, boas práticas e explicações objetivas.",
-      "Quando fornecer código, indique claramente os arquivos e preserve os requisitos do usuário.",
+      "Quando fornecer código, indique claramente os arquivos e preserve os requisitos do usuário. Ao gerar arquivos, coloque cada arquivo em seu próprio bloco Markdown e informe o caminho/nome no cabeçalho do bloco junto da linguagem (exemplo: ```lua src/Module.lua). Use nomes reais e extensões coerentes com a linguagem; não invente extensões e não misture arquivos diferentes no mesmo bloco.",
     );
   } else if (task === "reasoning") {
     base.push(

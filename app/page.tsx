@@ -70,13 +70,14 @@ type SavedConversation = { id: string; title: string; messages: ChatMessage[]; a
 const DEFAULT_SETTINGS: FaruvoSettings = { tone: "natural", emojiFrequency: "balanced", instructions: "", detail: "balanced", displayName: "" };
 const accountKey = (email: string, suffix: string) => `faruvo:${suffix}:v1:${encodeURIComponent(email.toLowerCase())}`;
 
-function createMessage(role: ChatMessage["role"], content: string, sourcePrompt?: string): ChatMessage {
+function createMessage(role: ChatMessage["role"], content: string, sourcePrompt?: string, attachments?: ChatMessage["attachments"]): ChatMessage {
   return {
     id: crypto.randomUUID(),
     role,
     content,
     createdAt: Date.now(),
     ...(sourcePrompt ? { sourcePrompt } : {}),
+    ...(attachments?.length ? { attachments } : {}),
   };
 }
 
@@ -98,8 +99,10 @@ export default function Home() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const [pendingForm, setPendingForm] = useState<ClarificationForm | null>(null);
-  const [showTools, setShowTools] = useState(false);
+
   const [filesPanelOpen, setFilesPanelOpen] = useState(false);
+  const [pendingAttachments, setPendingAttachments] = useState<NonNullable<ChatMessage["attachments"]>>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [searchMode, setSearchMode] = useState<"auto" | "off" | "search" | "deep">("auto");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -283,20 +286,21 @@ export default function Home() {
   async function sendMessage(event?: FormEvent) {
     event?.preventDefault();
     const text = prompt.trim();
-    if (!text || running) return;
-    await sendMessageText(text);
+    if ((!text && pendingAttachments.length === 0) || running) return;
+    await sendMessageText(text, pendingAttachments);
   }
 
-  async function sendMessageText(text: string) {
-    if (!text.trim() || running || readOnly) return;
+  async function sendMessageText(text: string, attachments: NonNullable<ChatMessage["attachments"]> = []) {
+    if ((!text.trim() && attachments.length === 0) || running || readOnly) return;
     setPendingForm(null);
 
-    const userMessage = createMessage("user", text);
+    const userMessage = createMessage("user", text, undefined, attachments);
     const assistantMessage = createMessage("assistant", "");
     const nextMessages = [...messages, userMessage];
 
     setMessages([...nextMessages, assistantMessage]);
     setPrompt("");
+    setPendingAttachments([]);
     setEvents([]);
     setError("");
     setRunning(true);
@@ -417,8 +421,55 @@ export default function Home() {
   }
 
   function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    // Enter sempre insere uma quebra de linha. O envio é feito somente pelo botão.
-    if (event.key === "Enter") return;
+    if (event.key !== "Enter") return;
+    const isMobileKeyboard = window.matchMedia("(max-width: 700px), (pointer: coarse)").matches;
+    if (isMobileKeyboard || event.shiftKey) return;
+    event.preventDefault();
+    void sendMessage();
+  }
+
+  async function handleAttachmentSelection(event: ChangeEvent<HTMLInputElement>) {
+    const selected = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (selected.length === 0) return;
+
+    const maxPerMessage = 3 * 1024 * 1024;
+    const currentSize = pendingAttachments.reduce((sum, file) => sum + file.size, 0);
+    const allowedExtensions = /\\.(md|json|csv|xml|ya?ml|js|jsx|ts|tsx|py|lua|html|css|sql|log|txt|toml|ini|sh|java|kt|c|cpp|h|hpp|go|rs|rb|php|svg)$/i;
+    const accepted = selected.filter((file) =>
+      file.type.startsWith("image/") || file.type === "application/pdf" ||
+      file.type.startsWith("text/") || allowedExtensions.test(file.name)
+    );
+
+    if (accepted.length !== selected.length) {
+      setError("Alguns arquivos não são compatíveis. Envie imagens, PDFs ou arquivos de texto e código.");
+    }
+
+    const next = [...pendingAttachments];
+    let totalSize = currentSize;
+    for (const file of accepted) {
+      if (file.size <= 0 || file.size > maxPerMessage) {
+        setError("Cada arquivo pode ter no máximo 3 MB nesta versão.");
+        continue;
+      }
+      if (totalSize + file.size > maxPerMessage) {
+        setError("O limite atual é 3 MB de anexos por mensagem nesta versão.");
+        break;
+      }
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Falha ao ler arquivo."));
+        reader.onerror = () => reject(new Error("Falha ao ler arquivo."));
+        reader.readAsDataURL(file);
+      }).catch(() => "");
+      if (!dataUrl) {
+        setError("Não foi possível ler " + file.name + ".");
+        continue;
+      }
+      next.push({ id: crypto.randomUUID(), name: file.name, mimeType: file.type || "text/plain", size: file.size, dataUrl });
+      totalSize += file.size;
+    }
+    setPendingAttachments(next);
   }
 
   function exportPersonalData() {
@@ -732,6 +783,7 @@ export default function Home() {
                         message.role === "assistant" ? <CodeResult content={message.content} /> : <MarkdownContent content={message.content} />
                       ) : null}
                     </div>
+                    {message.role === "user" && message.attachments && message.attachments.length > 0 && <div className="message-attachments">{message.attachments.map((file) => <div className="message-attachment" key={file.id}><FileText size={14} /><span title={file.name}>{file.name}</span><small>{(file.size / 1024 / 1024).toFixed(2)} MB</small></div>)}</div>}
                   </article>
                   {message.role === "user" && message.id === [...messages].reverse().find((item) => item.role === "user")?.id && (
                     <LiveActivity events={events} />
@@ -785,30 +837,20 @@ export default function Home() {
                 rows={2}
                 disabled={running || readOnly}
               />
+              {pendingAttachments.length > 0 && <div className="pending-attachments">{pendingAttachments.map((file) => <div className="pending-attachment" key={file.id}><FileText size={14} /><span title={file.name}>{file.name}</span><small>{(file.size / 1024 / 1024).toFixed(2)} MB</small><button type="button" onClick={() => setPendingAttachments((current) => current.filter((item) => item.id !== file.id))} aria-label={"Remover " + file.name}><X size={13} /></button></div>)}</div>}
               {!readOnly && <div className="composer-toolbar">
                 <div className="composer-actions">
-                  <button className="composer-icon" type="button" aria-label="Adicionar arquivo" title="Anexos serão conectados na próxima etapa">
+                  <input ref={fileInputRef} className="attachment-input" type="file" multiple accept="image/*,application/pdf,text/*,.md,.json,.csv,.xml,.yaml,.yml,.js,.jsx,.ts,.tsx,.py,.lua,.html,.css,.sql,.log,.toml,.ini,.sh,.java,.kt,.c,.cpp,.h,.hpp,.go,.rs,.rb,.php,.svg" onChange={handleAttachmentSelection} />
+                  <button className="composer-icon" type="button" aria-label="Anexar arquivos ou fotos" title="Anexar arquivos ou fotos" onClick={() => fileInputRef.current?.click()}>
                     <Paperclip size={18} />
                   </button>
-                  <div className="tool-menu-wrap">
-                    <button className="tool-button" type="button" onClick={() => setShowTools((value) => !value)}>
-                      <Globe2 size={15} /> {searchMode === "search" ? "Pesquisar" : searchMode === "deep" ? "Pesquisa profunda" : "Ferramentas"} <ChevronDown size={14} />
-                    </button>
-                    {showTools && (
-                      <div className="tool-popover">
-                        <button type="button" className={searchMode === "search" ? "active" : ""} aria-pressed={searchMode === "search"} onClick={() => { setSearchMode((current) => current === "search" ? "auto" : "search"); setShowTools(false); }}><Search size={15} /> Pesquisar {searchMode === "search" ? "✓" : ""}</button>
-                        <button type="button" className={searchMode === "deep" ? "active" : ""} aria-pressed={searchMode === "deep"} onClick={() => { setSearchMode((current) => current === "deep" ? "auto" : "deep"); setShowTools(false); }}><Globe2 size={15} /> Pesquisa profunda {searchMode === "deep" ? "✓" : ""}</button>
-                        <button type="button" onClick={() => { setSearchMode("auto"); setShowTools(false); }}><Sparkles size={15} /> Pensar mais</button>
-                      </div>
-                    )}
-                  </div>
                 </div>
                 {running ? (
                   <button className="send-button stop-button" type="button" onClick={stopGeneration} aria-label="Parar geração">
                     <Square size={14} />
                   </button>
                 ) : (
-                  <button className="send-button" type="submit" disabled={!prompt.trim()} aria-label="Enviar mensagem">
+                  <button className="send-button" type="submit" disabled={!prompt.trim() && pendingAttachments.length === 0} aria-label="Enviar mensagem">
                     <ArrowUp size={18} />
                   </button>
                 )}

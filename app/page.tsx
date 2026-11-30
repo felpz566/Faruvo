@@ -433,7 +433,7 @@ export default function Home() {
 
     const maxPerMessage = 3 * 1024 * 1024;
     const currentSize = pendingAttachments.reduce((sum, file) => sum + file.size, 0);
-    const allowedExtensions = /\\.(md|json|csv|xml|ya?ml|js|jsx|ts|tsx|py|lua|html|css|sql|log|txt|toml|ini|sh|java|kt|c|cpp|h|hpp|go|rs|rb|php|svg)$/i;
+    const allowedExtensions = /\.(md|json|csv|xml|ya?ml|js|jsx|ts|tsx|py|lua|html|css|sql|log|txt|toml|ini|sh|java|kt|c|cpp|h|hpp|go|rs|rb|php|svg)$/i;
     const accepted = selected.filter((file) =>
       file.type.startsWith("image/") || file.type === "application/pdf" ||
       file.type.startsWith("text/") || allowedExtensions.test(file.name)

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { Fragment, FormEvent, KeyboardEvent, ChangeEvent, useEffect, useRef, useState } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
 import {
   ArrowUp,

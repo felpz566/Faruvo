@@ -6,7 +6,7 @@ const FARUVO_VISION_MODEL = "nvidia/nemotron-3.5-super-vl:free";
 export function classifyTask(text: string): TaskKind {
   const normalized = text.toLocaleLowerCase("pt-BR");
 
-  const websiteAnalysis = /\b(analis[ae]|avalie|inspecione|verifique|audite|revise)\b/.test(normalized) &&
+  const websiteAnalysis = /\b(analis[ae]|an[aá]lise|avalie|inspecione|verifique|audite|revise)\b/.test(normalized) &&
     /\b(site|website|url|p[aá]gina)\b/.test(normalized);
   if (websiteAnalysis) return "reasoning";
 

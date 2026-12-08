@@ -232,6 +232,7 @@ export default function TrainingPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "training",
+          model_id: modelId,
           messages: next.map((item) => ({ id: item.id, role: item.role, content: item.content, attachments: item.attachments, createdAt: Date.now() })),
           trainingExamples,
         }),

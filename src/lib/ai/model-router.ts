@@ -19,7 +19,9 @@ export function classifyTask(text: string): TaskKind {
   const reasoningSignals =
     /\b(racioc[ií]nio complexo|an[aá]lise aprofundada|an[aá]lise detalhada|prova matem[aá]tica|demonstre formalmente|dedu[cç][aã]o|trade-?off|arquitetura de decis[aã]o|avalie cen[aá]rios|compare cen[aá]rios|planejamento estrat[eé]gico|matem[aá]tica|c[aá]lculo|calcule|calcular|resolva a equa[cç][aã]o|equa[cç][aã]o|express[aã]o alg[eé]brica|porcentagem|fra[cç][aã]o|raiz quadrada|pot[eê]ncia|conta matem[aá]tica|contas matem[aá]ticas|somar|subtrair|multiplicar|dividir|multiplica[cç][aã]o|divis[aã]o|adi[cç][aã]o|subtra[cç][aã]o|quanto [eé] \d+)\b/.test(normalized);
 
-  const arithmeticExpression = /\\d+(?:[.,]\\d+)?\\s*[+\\-×x*/÷]\\s*\\d+(?:[.,]\\d+)?/.test(normalized) || /\\b\\d*x\\s*[+\\-]\\s*\\d+\\s*=/.test(normalized);\n\n  if (reasoningSignals || arithmeticExpression || normalized.length > 1800) return "reasoning";
+  const arithmeticExpression = /\d+(?:[.,]\d+)?\s*[+\-×x*\/÷]\s*\d+(?:[.,]\d+)?/.test(normalized) || /\b\d*x\s*[+\-]\s*\d+\s*=/.test(normalized);
+
+  if (reasoningSignals || arithmeticExpression || normalized.length > 1800) return "reasoning";
   return "writing";
 }
 

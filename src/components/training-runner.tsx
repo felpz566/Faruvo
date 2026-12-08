@@ -110,6 +110,28 @@ export function TrainingRunner({ examples }: { examples: TrainingExample[] }) {
     }
   }
 
+  async function retryQueuedJob() {
+    if (!latest || latest.status !== "queued" || starting) return;
+    setStarting(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/training/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ job_id: latest.id }),
+      });
+      const payload = await response.json().catch(() => ({})) as { error?: string; warning?: string };
+      if (!response.ok) throw new Error(payload.error || "Não foi possível iniciar o worker.");
+      setNotice("O worker aceitou a sessão. Atualizando o estado do treinamento.");
+      await refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Falha ao iniciar o worker.");
+    } finally {
+      setStarting(false);
+    }
+  }
+
   const metrics = latest?.metrics || {};
   const progress = Math.max(0, Math.min(100, number(metrics.progress) * 100));
 
@@ -141,6 +163,11 @@ export function TrainingRunner({ examples }: { examples: TrainingExample[] }) {
         <button type="button" onClick={startTraining} disabled={!readyExamples.length || starting || isRunning}>
           <Play size={15} /> {starting ? "Iniciando..." : isRunning ? "Treinamento em andamento" : "Iniciar treinamento"}
         </button>
+        {latest?.status === "queued" && (
+          <button type="button" onClick={retryQueuedJob} disabled={starting}>
+            <RefreshCw size={15} /> {starting ? "Conectando..." : "Tentar iniciar worker"}
+          </button>
+        )}
         <button type="button" className="training-runner-refresh" onClick={() => void refresh()} disabled={loading}>
           <RefreshCw size={15} /> Atualizar
         </button>

@@ -109,7 +109,9 @@ function readFileAsDataUrl(file: File): Promise<string> {
 
 export default function TrainingPage() {
   const { data: session } = useSession();
-  const datasetKey = session?.user?.email ? `faruvo:training-dataset:v1:${encodeURIComponent(session.user.email.toLowerCase())}` : DATASET_KEY;
+  const [modelId, setModelId] = useState("veyra-1.0");
+  useEffect(() => { const saved = localStorage.getItem("faruvo:selected-model:v1"); if (saved) setModelId(saved); }, []);
+  const datasetKey = session?.user?.email ? `faruvo:training-dataset:v1:${encodeURIComponent(session.user.email.toLowerCase())}:${modelId}` : `${DATASET_KEY}:${modelId}`;
   const [entries, setEntries] = useState<DatasetEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadedDatasetKey, setLoadedDatasetKey] = useState("");
@@ -273,15 +275,16 @@ export default function TrainingPage() {
       setFeedback("Esta resposta já está aprovada no Dataset.");
       return;
     }
-    setEntries((current) => [{
-      id: crypto.randomUUID(),
-      prompt: message.sourcePrompt!,
-      answer: "",
-      expectedAnswer: message.content,
-      category: "Geral",
-      notes: "Resposta aprovada a partir do AI Training.",
-      createdAt: Date.now(),
-    }, ...current]);
+    const approvedEntry = {
+      id: crypto.randomUUID(), prompt: message.sourcePrompt!, answer: "", expectedAnswer: message.content,
+      category: "Geral", notes: "Resposta aprovada a partir do AI Training.", createdAt: Date.now(),
+    };
+    setEntries((current) => [approvedEntry, ...current]);
+    const nextEntries = [approvedEntry, ...entries];
+    void fetch(`/api/models/${encodeURIComponent(modelId)}/dataset`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ entries: nextEntries.map(entry => ({ prompt: entry.prompt, answer: entry.expectedAnswer, category: entry.category, notes: entry.notes, token_count: new TextEncoder().encode(entry.prompt + entry.expectedAnswer).length })) }),
+    }).then(response => { if (!response.ok) throw new Error("Falha ao sincronizar Dataset."); setFeedback("Resposta aprovada e sincronizada com o Dataset do modelo."); }).catch(() => setFeedback("Resposta salva neste navegador. A sincronização com o Supabase será tentada ao iniciar o treinamento."));
     setMessages((current) => current.map((item) => item.id === message.id ? { ...item, approved: true } : item));
     setFeedback("Resposta aprovada e adicionada ao Dataset. Ela poderá orientar conversas futuras.");
   }
@@ -388,7 +391,7 @@ export default function TrainingPage() {
           <p>O Faruvo usa o histórico desta conversa e exemplos aprovados do Dataset como contexto. Quando você corrigir uma resposta, peça uma nova versão e aprove-a para guardar a pergunta e a resposta corrigida. Isso não altera os pesos do modelo: é aprendizado por exemplos via contexto, salvo neste navegador.</p>
         </div>
 
-        <TrainingRunner examples={entries.map((entry) => ({ prompt: entry.prompt, expectedAnswer: entry.expectedAnswer, category: entry.category }))} />
+        <TrainingRunner examples={entries.map((entry) => ({ prompt: entry.prompt, expectedAnswer: entry.expectedAnswer, category: entry.category }))} onModelChange={setModelId} />
 
         <section className="training-panel training-chat-panel">
           <div className="training-panel-heading">

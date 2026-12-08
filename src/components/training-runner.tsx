@@ -22,6 +22,8 @@ type TrainingMetrics = {
   device?: string;
 };
 
+type FaruvoModel = { id: string; display_name: string; description: string; status: string; architecture: string; tokenizer: string; vocab_size: number; context_length: number; d_model: number; layers: number; heads: number; total_parameters: number; active_parameters: number; dataset_tokens: number; processed_tokens: number; latest_checkpoint_path?: string | null };
+
 type TrainingJob = {
   id: string;
   status: "queued" | "running" | "completed" | "failed" | "cancelled";
@@ -45,6 +47,8 @@ const formatStatus: Record<TrainingJob["status"], string> = {
 
 export function TrainingRunner({ examples }: { examples: TrainingExample[] }) {
   const [jobs, setJobs] = useState<TrainingJob[]>([]);
+  const [models, setModels] = useState<FaruvoModel[]>([]);
+  const [modelId, setModelId] = useState("veyra-1.0");
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
@@ -73,7 +77,17 @@ export function TrainingRunner({ examples }: { examples: TrainingExample[] }) {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    fetch("/api/models", { cache: "no-store" }).then(r => r.json()).then(data => {
+      if (Array.isArray(data.models)) {
+        setModels(data.models);
+        const saved = typeof window !== "undefined" ? localStorage.getItem("faruvo:selected-model:v1") : null;
+        if (saved && data.models.some((model: FaruvoModel) => model.id === saved)) setModelId(saved);
+      }
+    }).catch(() => undefined);
+  }, [refresh]);
+  useEffect(() => { if (typeof window !== "undefined") localStorage.setItem("faruvo:selected-model:v1", modelId); }, [modelId]);
   useEffect(() => {
     if (!isRunning) return;
     const interval = window.setInterval(() => { void refresh(); }, 4000);
@@ -91,6 +105,7 @@ export function TrainingRunner({ examples }: { examples: TrainingExample[] }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           examples: readyExamples,
+          model_id: modelId,
           config: { epochs, context_length: contextLength, batch_size: 8 },
         }),
       });
@@ -146,6 +161,11 @@ export function TrainingRunner({ examples }: { examples: TrainingExample[] }) {
       </div>
 
       <div className="training-runner-controls">
+        <label>Modelo
+          <select value={modelId} onChange={(event) => setModelId(event.target.value)} disabled={starting || isRunning}>
+            {models.map(model => <option key={model.id} value={model.id}>{model.display_name}</option>)}
+          </select>
+        </label>
         <label>
           Épocas
           <select value={epochs} onChange={(event) => setEpochs(Number(event.target.value))} disabled={starting || isRunning}>
@@ -179,6 +199,18 @@ export function TrainingRunner({ examples }: { examples: TrainingExample[] }) {
 
       {error && <p className="training-feedback" role="alert">{error}</p>}
       {notice && <p className="training-feedback" role="status">{notice}</p>}
+
+      {models.find(model => model.id === modelId) && (() => { const model = models.find(item => item.id === modelId)!; return <div className="training-runner-parameters">
+        <div><span>Modelo selecionado</span><strong>{model.display_name}</strong></div>
+        <div><span>Arquitetura / Tokenizer</span><strong>{model.architecture} · {model.tokenizer}</strong></div>
+        <div><span>Parâmetros configurados</span><strong>{formatNumber(model.total_parameters)}</strong></div>
+        <div><span>Parâmetros ativos</span><strong>{formatNumber(model.active_parameters)}</strong></div>
+        <div><span>Tokens do Dataset</span><strong>{formatNumber(model.dataset_tokens)}</strong></div>
+        <div><span>Tokens processados</span><strong>{formatNumber(model.processed_tokens)}</strong></div>
+        <div><span>Vocabulário / Contexto</span><strong>{formatNumber(model.vocab_size)} / {formatNumber(model.context_length)}</strong></div>
+        <div><span>Camadas / Heads / Dimensão</span><strong>{model.layers} / {model.heads} / {model.d_model}</strong></div>
+        <small>Os valores são os registrados para este modelo no Supabase. Parâmetros serão atualizados após uma sessão de treinamento.</small>
+      </div>; })()}
 
       {latest && (
         <>

@@ -45,7 +45,7 @@ const formatStatus: Record<TrainingJob["status"], string> = {
   cancelled: "Cancelado",
 };
 
-export function TrainingRunner({ examples }: { examples: TrainingExample[] }) {
+export function TrainingRunner({ examples, onModelChange }: { examples: TrainingExample[]; onModelChange?: (modelId: string) => void }) {
   const [jobs, setJobs] = useState<TrainingJob[]>([]);
   const [models, setModels] = useState<FaruvoModel[]>([]);
   const [modelId, setModelId] = useState("veyra-1.0");
@@ -162,7 +162,7 @@ export function TrainingRunner({ examples }: { examples: TrainingExample[] }) {
 
       <div className="training-runner-controls">
         <label>Modelo
-          <select value={modelId} onChange={(event) => setModelId(event.target.value)} disabled={starting || isRunning}>
+          <select value={modelId} onChange={(event) => { setModelId(event.target.value); onModelChange?.(event.target.value); }} disabled={starting || isRunning}>
             {models.map(model => <option key={model.id} value={model.id}>{model.display_name}</option>)}
           </select>
         </label>

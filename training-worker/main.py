@@ -58,6 +58,18 @@ def update_job(job_id: str, values: dict[str, Any]):
     response.raise_for_status()
 
 
+def update_model(model_id: str | None, values: dict[str, Any]):
+    if not model_id:
+        return
+    response = requests.patch(
+        f"{SUPABASE_URL}/rest/v1/faruvo_models?id=eq.{model_id}",
+        headers=sb_headers({"Content-Type": "application/json", "Prefer": "return=minimal"}),
+        json=values,
+        timeout=30,
+    )
+    response.raise_for_status()
+
+
 def add_metric(job_id: str, values: dict[str, Any]):
     response = requests.post(
         f"{SUPABASE_URL}/rest/v1/training_metrics",
@@ -162,6 +174,7 @@ def train_job(job_id: str):
         if not rows:
             raise ValueError("Training job not found.")
         job = rows[0]
+        model_id = job.get("model_id")
         if job.get("status") in ("completed", "cancelled"):
             return
 
@@ -183,6 +196,7 @@ def train_job(job_id: str):
         model = TinyGPT(context, width, layers, heads).to(device)
         optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4)
         parameters = sum(parameter.numel() for parameter in model.parameters() if parameter.requires_grad)
+        update_model(model_id, {"total_parameters": parameters, "active_parameters": parameters, "dataset_tokens": total_tokens, "status": "training", "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
         # Bound each session so a large browser dataset cannot accidentally run for days.
         steps_per_epoch = min(200, max(1, (total_tokens - context - 1) // (batch_size * context)))
         total_steps = steps_per_epoch * epochs
@@ -227,6 +241,7 @@ def train_job(job_id: str):
 
             checkpoint_path = upload_checkpoint(job_id, epoch, model, optimizer, config, parameters)
             update_job(job_id, {"checkpoint_path": checkpoint_path})
+            update_model(model_id, {"latest_checkpoint_path": checkpoint_path, "processed_tokens": processed, "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
 
         final_metrics = {
             "step": step,
@@ -240,6 +255,7 @@ def train_job(job_id: str):
             "progress": 1.0,
             "device": str(device),
         }
+        update_model(model_id, {"total_parameters": parameters, "active_parameters": parameters, "dataset_tokens": total_tokens, "processed_tokens": processed, "status": "ready", "latest_checkpoint_path": job.get("checkpoint_path"), "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
         update_job(job_id, {
             "status": "completed",
             "metrics": final_metrics,
@@ -247,6 +263,8 @@ def train_job(job_id: str):
         })
     except Exception as exc:
         try:
+            if "model_id" in locals():
+                update_model(model_id, {"status": "development", "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
             update_job(job_id, {
                 "status": "failed",
                 "error_message": str(exc)[:1000],

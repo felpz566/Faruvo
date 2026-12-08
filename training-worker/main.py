@@ -183,7 +183,8 @@ def train_job(job_id: str):
         model = TinyGPT(context, width, layers, heads).to(device)
         optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4)
         parameters = sum(parameter.numel() for parameter in model.parameters() if parameter.requires_grad)
-        # Bound each session so a large browser dataset cannot accidentally run for days.\n        steps_per_epoch = min(200, max(1, (total_tokens - context - 1) // (batch_size * context)))
+        # Bound each session so a large browser dataset cannot accidentally run for days.
+        steps_per_epoch = min(200, max(1, (total_tokens - context - 1) // (batch_size * context)))
         total_steps = steps_per_epoch * epochs
         processed = 0
         step = 0

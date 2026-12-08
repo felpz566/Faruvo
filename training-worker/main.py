@@ -81,10 +81,10 @@ def download_dataset(path: str) -> list[dict[str, Any]]:
     return data
 
 
-def upload_checkpoint(job_id: str, epoch: int, model: nn.Module, optimizer: torch.optim.Optimizer):
+def upload_checkpoint(job_id: str, epoch: int, model: nn.Module, optimizer: torch.optim.Optimizer, config: dict[str, Any], parameters: int):
     buffer = io.BytesIO()
     torch.save(
-        {"model": model.state_dict(), "optimizer": optimizer.state_dict(), "epoch": epoch},
+        {"model": model.state_dict(), "optimizer": optimizer.state_dict(), "epoch": epoch, "job_id": job_id, "config": config, "tokenizer": {"type": "utf8-byte", "vocab_size": 256}, "total_parameters": parameters},
         buffer,
     )
     buffer.seek(0)
@@ -183,7 +183,7 @@ def train_job(job_id: str):
         model = TinyGPT(context, width, layers, heads).to(device)
         optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4)
         parameters = sum(parameter.numel() for parameter in model.parameters() if parameter.requires_grad)
-        steps_per_epoch = max(1, (total_tokens - context - 1) // (batch_size * context))
+        # Bound each session so a large browser dataset cannot accidentally run for days.\n        steps_per_epoch = min(200, max(1, (total_tokens - context - 1) // (batch_size * context)))
         total_steps = steps_per_epoch * epochs
         processed = 0
         step = 0
@@ -224,7 +224,7 @@ def train_job(job_id: str):
                     add_metric(job_id, metric)
                     update_job(job_id, {"metrics": metric})
 
-            checkpoint_path = upload_checkpoint(job_id, epoch, model, optimizer)
+            checkpoint_path = upload_checkpoint(job_id, epoch, model, optimizer, config, parameters)
             update_job(job_id, {"checkpoint_path": checkpoint_path})
 
         final_metrics = {

@@ -418,7 +418,7 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "A solicitação é grande demais." }, { status: 413 });
   }
 
-  let body: { messages?: unknown; trainingExamples?: unknown; mode?: unknown; preferences?: unknown; searchMode?: unknown };
+  let body: { messages?: unknown; trainingExamples?: unknown; mode?: unknown; preferences?: unknown; searchMode?: unknown; model_id?: unknown };
   try {
     const parsed = await readLimitedJson(request);
     if (parsed.tooLarge) return Response.json({ error: "A solicitação é grande demais." }, { status: 413 });
@@ -457,6 +457,22 @@ export async function POST(request: NextRequest) {
         (item as { prompt: string }).prompt.trim().length > 0
       )
     : [];
+
+  const modelId = typeof body.model_id === "string" && /^[a-z0-9.-]{2,80}$/i.test(body.model_id) ? body.model_id : "veyra-1.0";
+  const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, "");
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (supabaseUrl && supabaseKey) {
+    const datasetQuery = new URLSearchParams({ select: "prompt,answer,category", model_id: `eq.${modelId}`, order: "created_at.desc", limit: "2000" });
+    const datasetResponse = await fetch(`${supabaseUrl}/rest/v1/faruvo_model_datasets?${datasetQuery}`, {
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` }, cache: "no-store",
+    });
+    if (datasetResponse.ok) {
+      const rows = await datasetResponse.json() as Array<{prompt:string;answer:string;category:string}>;
+      if (rows.length) {
+        trainingExamples.splice(0, trainingExamples.length, ...rows.map(row => ({ prompt: row.prompt, expectedAnswer: row.answer, category: row.category })));
+      }
+    }
+  }
 
   const rawPreferences = body.preferences && typeof body.preferences === "object" ? body.preferences as Record<string, unknown> : {};
   const preferences = {

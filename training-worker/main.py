@@ -218,6 +218,7 @@ def train_job(job_id: str):
                     "active_parameters": parameters,
                     "total_parameters": parameters,
                     "progress": progress,
+                    "device": str(device),
                 }
                 if step == 1 or step % 5 == 0 or step == total_steps:
                     add_metric(job_id, metric)

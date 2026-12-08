@@ -93,6 +93,18 @@ def download_dataset(path: str) -> list[dict[str, Any]]:
     return data
 
 
+def download_checkpoint(path: str, device: torch.device):
+    response = requests.get(
+        f"{SUPABASE_URL}/storage/v1/object/{CHECKPOINT_BUCKET}/{path}",
+        headers=sb_headers(),
+        timeout=180,
+    )
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    return torch.load(io.BytesIO(response.content), map_location=device, weights_only=False)
+
+
 def upload_checkpoint(job_id: str, epoch: int, model: nn.Module, optimizer: torch.optim.Optimizer, config: dict[str, Any], parameters: int):
     buffer = io.BytesIO()
     torch.save(
@@ -195,6 +207,13 @@ def train_job(job_id: str):
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         model = TinyGPT(context, width, layers, heads).to(device)
         optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4)
+        previous_checkpoint = job.get("model_id") and rest_get(f"faruvo_models?select=latest_checkpoint_path&id=eq.{job['model_id']}&limit=1")
+        if previous_checkpoint and previous_checkpoint[0].get("latest_checkpoint_path"):
+            saved = download_checkpoint(previous_checkpoint[0]["latest_checkpoint_path"], device)
+            if saved:
+                model.load_state_dict(saved["model"])
+                if "optimizer" in saved:
+                    optimizer.load_state_dict(saved["optimizer"])
         parameters = sum(parameter.numel() for parameter in model.parameters() if parameter.requires_grad)
         update_model(model_id, {"total_parameters": parameters, "active_parameters": parameters, "dataset_tokens": total_tokens, "status": "training", "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
         # Bound each session so a large browser dataset cannot accidentally run for days.
@@ -204,6 +223,7 @@ def train_job(job_id: str):
         step = 0
         started = time.perf_counter()
         latest_loss = 0.0
+        latest_checkpoint_path = job.get("checkpoint_path")
 
         for epoch in range(1, epochs + 1):
             model.train()
@@ -240,6 +260,7 @@ def train_job(job_id: str):
                     update_job(job_id, {"metrics": metric})
 
             checkpoint_path = upload_checkpoint(job_id, epoch, model, optimizer, config, parameters)
+            latest_checkpoint_path = checkpoint_path
             update_job(job_id, {"checkpoint_path": checkpoint_path})
             update_model(model_id, {"latest_checkpoint_path": checkpoint_path, "processed_tokens": processed, "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
 
@@ -255,7 +276,7 @@ def train_job(job_id: str):
             "progress": 1.0,
             "device": str(device),
         }
-        update_model(model_id, {"total_parameters": parameters, "active_parameters": parameters, "dataset_tokens": total_tokens, "processed_tokens": processed, "status": "ready", "latest_checkpoint_path": job.get("checkpoint_path"), "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+        update_model(model_id, {"total_parameters": parameters, "active_parameters": parameters, "dataset_tokens": total_tokens, "processed_tokens": processed, "status": "ready", "latest_checkpoint_path": latest_checkpoint_path, "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
         update_job(job_id, {
             "status": "completed",
             "metrics": final_metrics,

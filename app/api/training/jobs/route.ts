@@ -176,7 +176,7 @@ export async function POST(request: NextRequest) {
       if (!saveDataset.ok) throw new Error("Não foi possível salvar o Dataset deste modelo.");
     }
     const datasetTokens = datasetRows.reduce((sum, row) => sum + row.token_count, 0);
-    await fetch(`${url}/rest/v1/faruvo_models?id=eq.${encodeURIComponent(modelId)}`, { method: "PATCH", headers: headers(key, { Prefer: "return=minimal" }), body: JSON.stringify({ dataset_tokens: datasetTokens, status: "training", updated_at: new Date().toISOString() }) });
+    await fetch(`${url}/rest/v1/faruvo_models?id=eq.${encodeURIComponent(modelId)}`, { method: "PATCH", headers: headers(key, { Prefer: "return=minimal" }), body: JSON.stringify({ dataset_tokens: datasetTokens, context_length: config.context_length, status: "training", updated_at: new Date().toISOString() }) });
 
     const jobId = crypto.randomUUID();
     const userFolder = Buffer.from(email).toString("base64url");

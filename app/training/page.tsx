@@ -128,20 +128,31 @@ export default function TrainingPage() {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(datasetKey) || "[]");
-      if (Array.isArray(parsed)) setEntries(parsed.map((item) => ({
-        ...item,
-        expectedAnswer: typeof item.expectedAnswer === "string" ? item.expectedAnswer : "",
-        answer: typeof item.answer === "string" ? item.answer : "",
-      })));
-    } catch {
-      setFeedback("Não foi possível ler o Dataset salvo neste navegador.");
-    } finally {
-      setLoaded(true);
-      setLoadedDatasetKey(datasetKey);
-    }
-  }, [datasetKey]);
+    let active = true;
+    setLoaded(false);
+    void (async () => {
+      try {
+        const response = await fetch(`/api/models/${encodeURIComponent(modelId)}/dataset`, { cache: "no-store" });
+        if (response.ok) {
+          const payload = await response.json() as { entries?: Array<{id:string;prompt:string;answer:string;category:string;notes:string;created_at:string}> };
+          if (Array.isArray(payload.entries) && payload.entries.length) {
+            if (active) setEntries(payload.entries.map(item => ({ id: item.id, prompt: item.prompt, answer: "", expectedAnswer: item.answer, category: item.category || "Geral", notes: item.notes || "", createdAt: Date.parse(item.created_at) || Date.now() })));
+            return;
+          }
+        }
+        const parsed = JSON.parse(localStorage.getItem(datasetKey) || "[]");
+        if (active && Array.isArray(parsed)) setEntries(parsed.map((item) => ({
+          ...item, expectedAnswer: typeof item.expectedAnswer === "string" ? item.expectedAnswer : "",
+          answer: typeof item.answer === "string" ? item.answer : "",
+        })));
+      } catch {
+        if (active) setFeedback("Não foi possível carregar o Dataset deste modelo.");
+      } finally {
+        if (active) { setLoaded(true); setLoadedDatasetKey(datasetKey); }
+      }
+    })();
+    return () => { active = false; };
+  }, [datasetKey, modelId]);
 
   useEffect(() => {
     if (loaded && loadedDatasetKey === datasetKey) {

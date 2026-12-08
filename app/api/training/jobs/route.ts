@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
   if (!email) return Response.json({ error: "Entre na sua conta." }, { status: 401 });
   if (!isAdmin(email)) return Response.json({ error: "Acesso restrito ao AI Training." }, { status: 403 });
 
-  let body: { examples?: unknown; config?: unknown; job_id?: unknown };
+  let body: { examples?: unknown; config?: unknown; job_id?: unknown; model_id?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -138,6 +138,13 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Um ou mais exemplos possuem formato inválido." }, { status: 400 });
   }
 
+  const modelId = typeof body.model_id === "string" ? body.model_id : "veyra-1.0";
+  const modelLookup = await fetch(`${getSupabaseConfig().url}/rest/v1/faruvo_models?id=eq.${encodeURIComponent(modelId)}&select=id,display_name,d_model,layers,heads,context_length`, { headers: headers(getSupabaseConfig().key), cache: "no-store" });
+  if (!modelLookup.ok) return Response.json({ error: "Não foi possível validar o modelo selecionado." }, { status: 503 });
+  const selectedModels = await modelLookup.json() as Array<{id:string;display_name:string;d_model:number;layers:number;heads:number;context_length:number}>;
+  const selectedModel = selectedModels[0];
+  if (!selectedModel) return Response.json({ error: "Modelo não encontrado." }, { status: 404 });
+
   const configInput = body.config && typeof body.config === "object"
     ? body.config as Record<string, unknown>
     : {};
@@ -145,9 +152,9 @@ export async function POST(request: NextRequest) {
     epochs: Math.min(10, Math.max(1, Number(configInput.epochs) || 2)),
     context_length: Math.min(512, Math.max(64, Number(configInput.context_length) || 128)),
     batch_size: Math.min(32, Math.max(1, Number(configInput.batch_size) || 8)),
-    d_model: 128,
-    layers: 2,
-    heads: 4,
+    d_model: selectedModel.d_model,
+    layers: selectedModel.layers,
+    heads: selectedModel.heads,
   };
 
   const dataset = JSON.stringify(examples);
@@ -181,7 +188,8 @@ export async function POST(request: NextRequest) {
         id: jobId,
         user_id: email,
         status: "queued",
-        model_name: "faruvo-small-from-scratch",
+        model_name: selectedModel.display_name,
+        model_id: modelId,
         dataset_path: datasetPath,
         config,
         metrics: {},

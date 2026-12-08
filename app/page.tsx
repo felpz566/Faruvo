@@ -101,6 +101,11 @@ async function extractVideoFrames(file: File): Promise<File[]> {
       video.onloadedmetadata = () => resolve();
       video.onerror = () => reject(new Error("Não foi possível abrir o vídeo " + file.name + "."));
     });
+    await new Promise<void>((resolve, reject) => {
+      if (video.readyState >= 2) return resolve();
+      video.onloadeddata = () => resolve();
+      video.onerror = () => reject(new Error("Não foi possível carregar os frames de " + file.name + "."));
+    });
     if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("Duração inválida no vídeo " + file.name + ".");
     const frameCount = Math.min(8, Math.max(1, Math.ceil(video.duration / 8)));
     const scale = Math.min(1, 768 / Math.max(video.videoWidth, video.videoHeight));
@@ -113,11 +118,13 @@ async function extractVideoFrames(file: File): Promise<File[]> {
     const timestamps: string[] = [];
     for (let index = 0; index < frameCount; index++) {
       const timestamp = frameCount === 1 ? 0 : (video.duration * index) / (frameCount - 1);
-      await new Promise<void>((resolve, reject) => {
-        video.onseeked = () => resolve();
-        video.onerror = () => reject(new Error("Falha ao extrair um frame de " + file.name + "."));
-        video.currentTime = Math.min(timestamp, Math.max(0, video.duration - 0.05));
-      });
+      if (index > 0 || video.currentTime !== 0) {
+        await new Promise<void>((resolve, reject) => {
+          video.onseeked = () => resolve();
+          video.onerror = () => reject(new Error("Falha ao extrair um frame de " + file.name + "."));
+          video.currentTime = Math.min(timestamp, Math.max(0, video.duration - 0.05));
+        });
+      }
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.65));
       if (!blob) throw new Error("Não foi possível converter um frame de " + file.name + ".");

@@ -157,6 +157,11 @@ export async function POST(request: NextRequest) {
     heads: selectedModel.heads,
   };
 
+  const datasetRows = examples.map((item) => ({
+    model_id: modelId, user_id: email, prompt: item.prompt,
+    answer: item.expectedAnswer || "", category: item.category || "Geral",
+    notes: "", token_count: Buffer.byteLength(item.prompt + (item.expectedAnswer || ""), "utf8"),
+  }));
   const dataset = JSON.stringify(examples);
   if (Buffer.byteLength(dataset, "utf8") > MAX_DATASET_BYTES) {
     return Response.json({ error: "O dataset ultrapassa o limite de 8 MB por sessão." }, { status: 413 });
@@ -164,6 +169,15 @@ export async function POST(request: NextRequest) {
 
   try {
     const { url, key } = getSupabaseConfig();
+    const clearDataset = await fetch(`${url}/rest/v1/faruvo_model_datasets?model_id=eq.${encodeURIComponent(modelId)}`, { method: "DELETE", headers: headers(key) });
+    if (!clearDataset.ok) throw new Error("Não foi possível preparar o Dataset deste modelo.");
+    if (datasetRows.length) {
+      const saveDataset = await fetch(`${url}/rest/v1/faruvo_model_datasets`, { method: "POST", headers: headers(key, { Prefer: "return=minimal" }), body: JSON.stringify(datasetRows) });
+      if (!saveDataset.ok) throw new Error("Não foi possível salvar o Dataset deste modelo.");
+    }
+    const datasetTokens = datasetRows.reduce((sum, row) => sum + row.token_count, 0);
+    await fetch(`${url}/rest/v1/faruvo_models?id=eq.${encodeURIComponent(modelId)}`, { method: "PATCH", headers: headers(key, { Prefer: "return=minimal" }), body: JSON.stringify({ dataset_tokens: datasetTokens, status: "training", updated_at: new Date().toISOString() }) });
+
     const jobId = crypto.randomUUID();
     const userFolder = Buffer.from(email).toString("base64url");
     const datasetPath = `${userFolder}/${jobId}.json`;

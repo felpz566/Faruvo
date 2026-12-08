@@ -70,11 +70,54 @@ export async function POST(request: NextRequest) {
   if (!email) return Response.json({ error: "Entre na sua conta." }, { status: 401 });
   if (!isAdmin(email)) return Response.json({ error: "Acesso restrito ao AI Training." }, { status: 403 });
 
-  let body: { examples?: unknown; config?: unknown };
+  let body: { examples?: unknown; config?: unknown; job_id?: unknown };
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: "JSON inválido." }, { status: 400 });
+  }
+
+  if (typeof body.job_id === "string") {
+    if (!/^[0-9a-f-]{36}$/i.test(body.job_id)) {
+      return Response.json({ error: "ID de sessão inválido." }, { status: 400 });
+    }
+    try {
+      const { url, key } = getSupabaseConfig();
+      const query = new URLSearchParams({
+        select: "id,user_id,status",
+        id: `eq.${body.job_id}`,
+        user_id: `eq.${email}`,
+        limit: "1",
+      });
+      const lookup = await fetch(`${url}/rest/v1/training_jobs?${query}`, {
+        headers: headers(key),
+        cache: "no-store",
+      });
+      if (!lookup.ok) throw new Error("Não foi possível localizar a sessão.");
+      const rows = await lookup.json() as Array<{ id: string; user_id: string; status: string }>;
+      const job = rows[0];
+      if (!job) return Response.json({ error: "Sessão não encontrada." }, { status: 404 });
+      if (job.status !== "queued") return Response.json({ error: "Somente sessões na fila podem ser reiniciadas." }, { status: 409 });
+
+      const workerUrl = process.env.TRAINING_WORKER_URL?.replace(/\/$/, "");
+      const workerToken = process.env.TRAINING_WORKER_TOKEN;
+      if (!workerUrl || !workerToken) {
+        return Response.json({ error: "O worker ainda não está configurado no servidor." }, { status: 503 });
+      }
+      const dispatch = await fetch(`${workerUrl}/jobs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${workerToken}` },
+        body: JSON.stringify({ job_id: job.id }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!dispatch.ok) {
+        const detail = await dispatch.text();
+        throw new Error(`O worker recusou a sessão: ${detail.slice(0, 180)}`);
+      }
+      return Response.json({ accepted: true, job: { id: job.id, status: "running" } }, { status: 202 });
+    } catch (error) {
+      return Response.json({ error: error instanceof Error ? error.message : "Falha ao reiniciar o worker." }, { status: 503 });
+    }
   }
 
   if (!Array.isArray(body.examples) || body.examples.length === 0 || body.examples.length > MAX_EXAMPLES) {

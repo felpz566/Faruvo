@@ -388,6 +388,7 @@ export default function Home() {
         body: JSON.stringify({
           messages: nextMessages,
           mode,
+          model_id: localStorage.getItem("faruvo:selected-model:v1") || "veyra-1.0",
           searchMode,
           preferences: {
             tone: settings.tone,

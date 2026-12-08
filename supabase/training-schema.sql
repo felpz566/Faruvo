@@ -36,9 +36,12 @@ create table if not exists public.training_metrics (
   active_parameters bigint not null default 0,
   total_parameters bigint not null default 0,
   progress double precision not null default 0,
+  device text,
   created_at timestamptz not null default now(),
   unique (job_id, step)
 );
+
+alter table public.training_metrics add column if not exists device text;
 
 create index if not exists training_metrics_job_step_idx
   on public.training_metrics (job_id, step desc);

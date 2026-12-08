@@ -1,0 +1,1 @@
+fastapi==0.115.12\nuvicorn[standard]==0.34.0\nrequests==2.32.3\ntorch==2.6.0\n

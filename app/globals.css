@@ -2365,3 +2365,31 @@ button:disabled{cursor:not-allowed;opacity:.55}
 .pending-attachment button{display:grid;place-items:center;flex:none;width:22px;height:22px;border:0;border-radius:5px;background:transparent;color:var(--muted,#a4afa6)}
 .pending-attachment button:hover{background:rgba(255,255,255,.07);color:var(--text,#fff)}
 @media(max-width:700px){.pending-attachment span,.message-attachment span{max-width:145px}.composer-icon{width:36px;height:36px}}
+
+
+/* Training worker dashboard */
+.training-runner-panel { margin: 22px 0; }
+.training-runner-status { display: inline-flex; align-items: center; gap: 7px; color: var(--muted-foreground, #888); font-size: 12px; white-space: nowrap; }
+.training-runner-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.training-runner-controls label { display: grid; gap: 6px; color: var(--muted-foreground, #888); font-size: 12px; }
+.training-runner-controls select { min-height: 38px; padding: 0 10px; border: 1px solid var(--border, #333); border-radius: 9px; background: var(--input, transparent); color: inherit; }
+.training-runner-controls button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 13px; border: 1px solid var(--border, #333); border-radius: 9px; background: var(--secondary, #222); color: inherit; cursor: pointer; font-size: 12px; }
+.training-runner-controls button:disabled { opacity: .5; cursor: not-allowed; }
+.training-runner-controls button:first-of-type { background: var(--foreground, #eee); color: var(--background, #111); border-color: transparent; }
+.training-runner-controls .training-runner-refresh { background: transparent; }
+.training-runner-help, .training-runner-empty { color: var(--muted-foreground, #888); font-size: 12px; line-height: 1.6; margin-top: 12px; }
+.training-runner-progress { margin-top: 20px; }
+.training-runner-progress > div:first-child { display: flex; justify-content: space-between; font-size: 13px; }
+.training-runner-track { height: 7px; overflow: hidden; margin: 9px 0; border-radius: 99px; background: var(--secondary, #222); }
+.training-runner-track span { display: block; height: 100%; border-radius: inherit; background: var(--foreground, #eee); transition: width .25s ease; }
+.training-runner-progress small, .training-runner-parameters small { color: var(--muted-foreground, #888); font-size: 11px; line-height: 1.5; }
+.training-runner-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 16px; }
+.training-runner-metrics article { display: grid; gap: 7px; min-width: 0; padding: 12px; border: 1px solid var(--border, #333); border-radius: 10px; }
+.training-runner-metrics article span { color: var(--muted-foreground, #888); font-size: 11px; }
+.training-runner-metrics article strong { overflow-wrap: anywhere; font-size: 15px; font-weight: 600; }
+.training-runner-parameters { display: grid; gap: 9px; margin-top: 14px; padding: 13px; border: 1px solid var(--border, #333); border-radius: 10px; }
+.training-runner-parameters > div { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.training-runner-parameters > div strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.training-runner-parameters small { margin-top: 2px; }
+.training-runner-checkpoint { margin-top: 12px; color: var(--muted-foreground, #888); font-size: 11px; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .training-runner-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .training-runner-controls button { flex: 1 1 auto; } }

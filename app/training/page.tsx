@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowUp, Check, Download, FileText, GraduationCap, ImagePlus
 import { MarkdownContent } from "@/components/markdown-content";
 import { EvaluationCard } from "@/components/evaluation-card";
 import { TrainingPreview } from "@/components/training-preview";
+import { TrainingRunner } from "@/components/training-runner";
 
 type DatasetEntry = {
   id: string;
@@ -386,6 +387,8 @@ export default function TrainingPage() {
           <strong>Como o treinamento funciona</strong>
           <p>O Faruvo usa o histórico desta conversa e exemplos aprovados do Dataset como contexto. Quando você corrigir uma resposta, peça uma nova versão e aprove-a para guardar a pergunta e a resposta corrigida. Isso não altera os pesos do modelo: é aprendizado por exemplos via contexto, salvo neste navegador.</p>
         </div>
+
+        <TrainingRunner examples={entries.map((entry) => ({ prompt: entry.prompt, expectedAnswer: entry.expectedAnswer, category: entry.category }))} />
 
         <section className="training-panel training-chat-panel">
           <div className="training-panel-heading">

@@ -79,6 +79,81 @@ function createMessage(role: ChatMessage["role"], content: string, sourcePrompt?
   };
 }
 
+
+const MAX_VIDEO_UPLOAD_BYTES = 100 * 1024 * 1024;
+
+function formatVideoTimestamp(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = Math.floor(seconds % 60);
+  return String(minutes).padStart(2, "0") + ":" + String(remainder).padStart(2, "0");
+}
+
+async function extractVideoFrames(file: File): Promise<File[]> {
+  if (file.size > MAX_VIDEO_UPLOAD_BYTES) throw new Error(file.name + " excede o limite de 100 MB por vídeo.");
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.muted = true;
+    video.playsInline = true;
+    video.src = objectUrl;
+    await new Promise<void>((resolve, reject) => {
+      video.onloadedmetadata = () => resolve();
+      video.onerror = () => reject(new Error("Não foi possível abrir o vídeo " + file.name + "."));
+    });
+    await new Promise<void>((resolve, reject) => {
+      if (video.readyState >= 2) return resolve();
+      video.onloadeddata = () => resolve();
+      video.onerror = () => reject(new Error("Não foi possível carregar os frames de " + file.name + "."));
+    });
+    if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("Duração inválida no vídeo " + file.name + ".");
+    const frameCount = Math.min(8, Math.max(1, Math.ceil(video.duration / 8)));
+    const scale = Math.min(1, 768 / Math.max(video.videoWidth, video.videoHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Não foi possível processar os frames do vídeo.");
+    const frames: File[] = [];
+    const timestamps: string[] = [];
+    for (let index = 0; index < frameCount; index++) {
+      const timestamp = frameCount === 1 ? 0 : (video.duration * index) / (frameCount - 1);
+      if (index > 0 || video.currentTime !== 0) {
+        await new Promise<void>((resolve, reject) => {
+          video.onseeked = () => resolve();
+          video.onerror = () => reject(new Error("Falha ao extrair um frame de " + file.name + "."));
+          video.currentTime = Math.min(timestamp, Math.max(0, video.duration - 0.05));
+        });
+      }
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.65));
+      if (!blob) throw new Error("Não foi possível converter um frame de " + file.name + ".");
+      const stamp = formatVideoTimestamp(timestamp);
+      timestamps.push(stamp);
+      frames.push(new File([blob], file.name.replace(/\.[^.]+$/, "") + "_" + stamp.replace(":", "-") + ".jpg", { type: "image/jpeg" }));
+    }
+    const metadata = [
+      "Vídeo original: " + file.name,
+      "Duração: " + video.duration.toFixed(2) + " segundos.",
+      "Frames amostrados nos timestamps: " + timestamps.join(", ") + ".",
+      "A análise usa amostras visuais, não todos os quadros nem o áudio. Não presuma falas ou sons que não estejam transcritos."
+    ].join("\n");
+    frames.push(new File([metadata], file.name + ".video-info.txt", { type: "text/plain" }));
+    return frames;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+async function readAttachmentAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Falha ao ler arquivo."));
+    reader.onerror = () => reject(new Error("Não foi possível ler " + file.name + "."));
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function Home() {
   const { data: session, status: sessionStatus } = useSession();
   const [prompt, setPrompt] = useState("");
@@ -435,37 +510,42 @@ export default function Home() {
     const currentSize = pendingAttachments.reduce((sum, file) => sum + file.size, 0);
     const allowedExtensions = /\.(md|json|csv|xml|ya?ml|js|jsx|ts|tsx|py|lua|html|css|sql|log|txt|toml|ini|sh|java|kt|c|cpp|h|hpp|go|rs|rb|php|svg)$/i;
     const accepted = selected.filter((file) =>
-      file.type.startsWith("image/") || file.type === "application/pdf" ||
+      file.type.startsWith("image/") || file.type.startsWith("video/") || file.type === "application/pdf" ||
       file.type.startsWith("text/") || allowedExtensions.test(file.name)
     );
 
     if (accepted.length !== selected.length) {
-      setError("Alguns arquivos não são compatíveis. Envie imagens, PDFs ou arquivos de texto e código.");
+      setError("Alguns arquivos não são compatíveis. Envie imagens, vídeos, PDFs ou arquivos de texto e código.");
     }
 
     const next = [...pendingAttachments];
     let totalSize = currentSize;
-    for (const file of accepted) {
-      if (file.size <= 0 || file.size > maxPerMessage) {
-        setError("Cada arquivo pode ter no máximo 3 MB nesta versão.");
-        continue;
+    for (const originalFile of accepted) {
+      try {
+        const preparedFiles = originalFile.type.startsWith("video/")
+          ? await extractVideoFrames(originalFile)
+          : [originalFile];
+        for (const file of preparedFiles) {
+          if (file.size <= 0 || file.size > maxPerMessage) {
+            setError("Um dos arquivos processados excedeu 3 MB.");
+            continue;
+          }
+          if (totalSize + file.size > maxPerMessage) {
+            setError("O limite é 3 MB de anexos processados por mensagem. Reduza a quantidade de arquivos ou frames.");
+            break;
+          }
+          const dataUrl = await readAttachmentAsDataUrl(file).catch(() => "");
+          if (!dataUrl) {
+            setError("Não foi possível ler " + file.name + ".");
+            continue;
+          }
+          next.push({ id: crypto.randomUUID(), name: file.name, mimeType: file.type || "text/plain", size: file.size, dataUrl });
+          totalSize += file.size;
+        }
+        if (totalSize >= maxPerMessage) break;
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "Não foi possível processar " + originalFile.name + ".");
       }
-      if (totalSize + file.size > maxPerMessage) {
-        setError("O limite atual é 3 MB de anexos por mensagem nesta versão.");
-        break;
-      }
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Falha ao ler arquivo."));
-        reader.onerror = () => reject(new Error("Falha ao ler arquivo."));
-        reader.readAsDataURL(file);
-      }).catch(() => "");
-      if (!dataUrl) {
-        setError("Não foi possível ler " + file.name + ".");
-        continue;
-      }
-      next.push({ id: crypto.randomUUID(), name: file.name, mimeType: file.type || "text/plain", size: file.size, dataUrl });
-      totalSize += file.size;
     }
     setPendingAttachments(next);
   }
@@ -838,7 +918,7 @@ export default function Home() {
               {pendingAttachments.length > 0 && <div className="pending-attachments">{pendingAttachments.map((file) => <div className="pending-attachment" key={file.id}><FileText size={14} /><span title={file.name}>{file.name}</span><small>{(file.size / 1024 / 1024).toFixed(2)} MB</small><button type="button" onClick={() => setPendingAttachments((current) => current.filter((item) => item.id !== file.id))} aria-label={"Remover " + file.name}><X size={13} /></button></div>)}</div>}
               {!readOnly && <div className="composer-toolbar">
                 <div className="composer-actions">
-                  <input ref={fileInputRef} className="attachment-input" type="file" multiple accept="image/*,application/pdf,text/*,.md,.json,.csv,.xml,.yaml,.yml,.js,.jsx,.ts,.tsx,.py,.lua,.html,.css,.sql,.log,.toml,.ini,.sh,.java,.kt,.c,.cpp,.h,.hpp,.go,.rs,.rb,.php,.svg" onChange={handleAttachmentSelection} />
+                  <input ref={fileInputRef} className="attachment-input" type="file" multiple accept="image/*,video/*,application/pdf,text/*,.md,.json,.csv,.xml,.yaml,.yml,.js,.jsx,.ts,.tsx,.py,.lua,.html,.css,.sql,.log,.toml,.ini,.sh,.java,.kt,.c,.cpp,.h,.hpp,.go,.rs,.rb,.php,.svg" onChange={handleAttachmentSelection} />
                   <button className="composer-icon" type="button" aria-label="Anexar arquivos ou fotos" title="Anexar arquivos ou fotos" onClick={() => fileInputRef.current?.click()}>
                     <Paperclip size={18} />
                   </button>

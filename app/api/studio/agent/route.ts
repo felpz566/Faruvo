@@ -8,6 +8,15 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
+const agentWindows = new Map<string, { count: number; resetAt: number }>();
+function isAgentRateLimited(email: string) {
+  const now = Date.now();
+  const current = agentWindows.get(email);
+  if (!current || current.resetAt <= now) { agentWindows.set(email, { count: 1, resetAt: now + 60_000 }); return false; }
+  current.count += 1;
+  return current.count > 5;
+}
+
 type ToolCall = { id: string; function: { name: string; arguments: string } };
 type ModelMessage = { role: string; content?: string | null; tool_calls?: ToolCall[]; tool_call_id?: string; name?: string };
 
@@ -33,6 +42,10 @@ export async function POST(request: NextRequest) {
   const session = await auth();
   const email = session?.user?.email?.trim().toLowerCase();
   if (!email) return Response.json({ error: "Entre na sua conta para usar o Faruvo Studio." }, { status: 401 });
+  const origin = request.headers.get("origin");
+  if (origin && origin !== request.nextUrl.origin) return Response.json({ error: "Origem não permitida." }, { status: 403 });
+  if (isAgentRateLimited(email)) return Response.json({ error: "Limite temporário do agente atingido. Aguarde um minuto." }, { status: 429, headers: { "Retry-After": "60" } });
+  if (Number(request.headers.get("content-length") || 0) > 32_000) return Response.json({ error: "Solicitação muito grande." }, { status: 413 });
 
   const token = process.env.OPEN_ROUTER_TOKEN;
   if (!token) return Response.json({ error: "O provedor de IA não está configurado." }, { status: 503 });

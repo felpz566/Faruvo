@@ -51,7 +51,7 @@ O workspace mantém um índice persistente por conta e diretórios separados por
 ### Suporte inicial
 
 - **Web/Node.js:** npm install, testes, build e preview na porta 3000.
-- **Python:** verificação de sintaxe/compilação de bytecode e pacote ZIP do código-fonte.
+- **Python:** instalação de dependências via `requirements.txt`, execução de scripts, testes `unittest`, verificação de sintaxe/bytecode e pacote ZIP do código-fonte.
 - **Android/Windows:** o projeto pode ser estruturado, mas APK/EXE ainda não são compilados. Android SDK, Gradle, .NET e toolchains nativas precisam de imagens e configuração próprias.
 
 Um build só é marcado como concluído quando o comando retorna exit code zero. O ZIP disponibilizado nesta fase contém o código-fonte, não um binário de produção.

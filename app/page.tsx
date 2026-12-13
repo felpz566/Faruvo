@@ -60,7 +60,8 @@ const starterIdeas = [
   { emoji: "📄", label: "Resuma um texto" },
 ];
 
-type FaruvoPersonality = { id: string; name: string; instructions: string };\ntype FaruvoSettings = {
+type FaruvoPersonality = { id: string; name: string; instructions: string };
+type FaruvoSettings = {
   tone: "natural" | "formal" | "casual" | "technical";
   emojiFrequency: "none" | "balanced" | "frequent";
   instructions: string;
@@ -711,7 +712,8 @@ export default function Home() {
                   <textarea value={settings.instructions} maxLength={200} onChange={(event) => setSettings((current) => ({ ...current, instructions: event.target.value.slice(0, 200) }))} placeholder="Ex.: Prefiro respostas em português e exemplos práticos." rows={3} />
                   <small className="settings-counter">{settings.instructions.length}/200 caracteres</small>
                 </label>
-                <p className="settings-note">As instruções personalizam o estilo e o contexto. Elas não substituem as regras de segurança do Faruvo.</p>\n                <div className="settings-section personality-section">
+                <p className="settings-note">As instruções personalizam o estilo e o contexto. Elas não substituem as regras de segurança do Faruvo.</p>
+                <div className="settings-section personality-section">
                   <div className="settings-section-title"><UserRound size={16} /><div><strong>Personalidades</strong><small>Crie até duas formas diferentes de o Faruvo agir e responder.</small></div></div>
                   <div className="personality-list">
                     {settings.personalities.map((personality) => <div className={"personality-item" + (settings.activePersonalityId === personality.id ? " selected" : "")} key={personality.id}>

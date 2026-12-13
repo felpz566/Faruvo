@@ -111,7 +111,7 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [searchMode, setSearchMode] = useState<"auto" | "off" | "search" | "deep">("auto");
   const [availableModels, setAvailableModels] = useState<string[]>([]);
-  const [selectedModel, setSelectedModel] = useState("auto");
+  const [selectedModel, setSelectedModel] = useState("free/deepseek-v4.1-flash");
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -147,9 +147,7 @@ export default function Home() {
         if (!Array.isArray(payload.models) || payload.models.length === 0) throw new Error("O catálogo APInex não retornou modelos.");
         if (!active) return;
         setAvailableModels(payload.models);
-        setSelectedModel((current) => current !== "auto" && payload.models!.includes(current)
-          ? current
-          : payload.models!.includes("gpt-6.1-sol") ? "gpt-6.1-sol" : payload.models![0]);
+        setSelectedModel((current) => payload.models!.includes(current) ? current : payload.models![0]);
         setModelsError("");
       })
       .catch((error) => { if (active) setModelsError(error instanceof Error ? error.message : "Falha ao carregar modelos APInex."); })
@@ -927,10 +925,9 @@ export default function Home() {
                     onChange={(event) => setSelectedModel(event.target.value)}
                     disabled={modelsLoading || availableModels.length === 0 || running}
                   >
-                    {availableModels.length > 0 ? <optgroup label="APInex · Catálogo completo">
+                    {availableModels.length > 0 ? <optgroup label="APInex · Modelos gratuitos">
                       {availableModels.map((modelId) => <option key={modelId} value={modelId}>{modelId}</option>)}
                     </optgroup> : <option value="auto">{modelsLoading ? "Carregando modelos..." : modelsError ? "APInex indisponível" : "Modelos APInex"}</option>}
-                    <option value="auto">Automático · OpenRouter</option>
                   </select>
                   <ChevronDown size={13} aria-hidden="true" />
                 </div>

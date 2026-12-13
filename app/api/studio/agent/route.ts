@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest } from "next/server";\nimport { randomUUID } from "node:crypto";
 import { auth } from "@/auth";
 import { createStudioProject, createSourceArtifact, findStudioProject, getWorkspace, listProjectFiles, runProjectCommand, startProjectPreview, updateStudioProject, writeProjectFiles } from "@/lib/studio/engine";
 import type { StudioProject } from "@/lib/studio/engine";
@@ -151,7 +151,7 @@ export async function POST(request: NextRequest) {
               artifact = { name: "source.zip", path: artifactPath, size };
             }
             project.status = run.exitCode === 0 ? "ready" : "failed";
-            project.builds = [{ id: crypto.randomUUID(), status: run.exitCode === 0 ? "success" : "failed", createdAt: Date.now(), log: run.log, ...(artifactPath ? { artifactPath } : {}) }, ...project.builds].slice(0, 20);
+            project.builds = [{ id: randomUUID(), status: run.exitCode === 0 ? "success" : "failed", createdAt: Date.now(), log: run.log, ...(artifactPath ? { artifactPath } : {}) }, ...project.builds].slice(0, 20);
             project.updatedAt = Date.now(); await updateStudioProject(sandbox, project);
             result = { status: buildStatus, exitCode: run.exitCode, log: run.log, artifact };
             break;

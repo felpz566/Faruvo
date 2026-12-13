@@ -1,4 +1,5 @@
-import { NextRequest } from "next/server";\nimport { randomUUID } from "node:crypto";
+import { NextRequest } from "next/server";
+import { randomUUID } from "node:crypto";
 import { auth } from "@/auth";
 import { createStudioProject, createSourceArtifact, findStudioProject, getWorkspace, listProjectFiles, runProjectCommand, startProjectPreview, updateStudioProject, writeProjectFiles } from "@/lib/studio/engine";
 import type { StudioProject } from "@/lib/studio/engine";

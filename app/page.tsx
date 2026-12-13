@@ -107,6 +107,10 @@ export default function Home() {
   const [pendingAttachments, setPendingAttachments] = useState<NonNullable<ChatMessage["attachments"]>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [searchMode, setSearchMode] = useState<"auto" | "off" | "search" | "deep">("auto");
+  const [availableModels, setAvailableModels] = useState<string[]>([]);
+  const [selectedModel, setSelectedModel] = useState("auto");
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsError, setModelsError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarSearchOpen, setSidebarSearchOpen] = useState(false);
@@ -122,6 +126,28 @@ export default function Home() {
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
   const [loadedAccountEmail, setLoadedAccountEmail] = useState("");
   const accountEmail = session?.user?.email?.toLowerCase() || "";
+
+
+  useEffect(() => {
+    if (sessionStatus !== "authenticated" || !accountEmail) return;
+    let active = true;
+    setModelsLoading(true);
+    fetch("/api/models", { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json() as { models?: string[]; error?: string };
+        if (!response.ok) throw new Error(payload.error || "Não foi possível carregar os modelos.");
+        if (!Array.isArray(payload.models) || payload.models.length === 0) throw new Error("O catálogo APInex não retornou modelos.");
+        if (!active) return;
+        setAvailableModels(payload.models);
+        setSelectedModel((current) => current !== "auto" && payload.models!.includes(current)
+          ? current
+          : payload.models!.includes("gpt-6.1-sol") ? "gpt-6.1-sol" : payload.models![0]);
+        setModelsError("");
+      })
+      .catch((error) => { if (active) setModelsError(error instanceof Error ? error.message : "Falha ao carregar modelos APInex."); })
+      .finally(() => { if (active) setModelsLoading(false); });
+    return () => { active = false; };
+  }, [sessionStatus, accountEmail]);
 
   useEffect(() => {
     if (sessionStatus !== "authenticated" || !accountEmail) return;
@@ -319,6 +345,7 @@ export default function Home() {
           messages: nextMessages,
           mode,
           searchMode,
+          selectedModel,
           preferences: {
             tone: settings.tone,
             emojiFrequency: settings.emojiFrequency,

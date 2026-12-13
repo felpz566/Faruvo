@@ -46,7 +46,9 @@ import { ClarificationFormCard } from "@/components/clarification-form-card";
 import { MarkdownContent } from "@/components/markdown-content";
 import { CodeResult, collectGeneratedFiles } from "@/components/code-result";
 import { GeneratedFilesPanel } from "@/components/generated-files-panel";
-import { StudioWorkspace } from "@/components/studio-workspace";
+import dynamic from "next/dynamic";
+
+const StudioWorkspace = dynamic(() => import("@/components/studio-workspace").then((module) => module.StudioWorkspace), { ssr: false });
 import type { ActivityEvent } from "@/types/activity";
 import type { ChatMessage, ChatStreamEvent, ClarificationForm } from "@/types/chat";
 

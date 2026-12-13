@@ -137,6 +137,7 @@ export async function writeProjectFiles(sandbox: Sandbox, projectId: string, fil
     return { path: absolute, content: Buffer.from(file.content, "utf8") };
   });
   if (total > MAX_TOTAL_WRITE_BYTES) throw new Error("O conjunto de arquivos excede 5 MB por operação.");
+  for (const file of writes) await sandbox.mkDir(path.posix.dirname(file.path));
   await sandbox.writeFiles(writes);
   const { project } = await findStudioProject(sandbox, projectId);
   const paths = new Set(project.files);
@@ -202,11 +203,19 @@ export async function createSourceArtifact(sandbox: Sandbox, projectId: string) 
   const artifacts = path.posix.join(root, "artifacts");
   await sandbox.mkDir(artifacts);
   const zipPath = path.posix.join(artifacts, "source.zip");
-  const result = await sandbox.runCommand({
-    cmd: "zip",
-    args: ["-qr", zipPath, ".", "-x", "node_modules/*", ".next/*", ".git/*", "artifacts/*"],
-    cwd: root,
-  });
+  const script = [
+    "import os, zipfile",
+    "root = " + JSON.stringify(root),
+    "output = " + JSON.stringify(zipPath),
+    "excluded = {'node_modules', '.next', '.git', 'artifacts', '__pycache__'}",
+    "with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:",
+    "    for current, dirs, files in os.walk(root):",
+    "        dirs[:] = [name for name in dirs if name not in excluded]",
+    "        for name in files:",
+    "            full = os.path.join(current, name)",
+    "            archive.write(full, os.path.relpath(full, root))",
+  ].join("\\n");
+  const result = await sandbox.runCommand({ cmd: "python3", args: ["-c", script], cwd: root });
   if (result.exitCode !== 0) throw new Error((await result.stderr()).slice(0, 2000) || "Não foi possível gerar o ZIP.");
   const file = await sandbox.readFileToBuffer({ path: zipPath });
   if (!file) throw new Error("O arquivo ZIP não foi encontrado após a criação.");

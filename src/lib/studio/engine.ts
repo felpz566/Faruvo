@@ -264,8 +264,9 @@ export async function runPythonScript(sandbox: Sandbox, projectId: string, relat
   const exists = await sandbox.readFileToBuffer({ path: scriptPath });
   if (!exists) throw new Error("Script Python não encontrado.");
   const root = projectRoot(projectId);
-  const python = await sandbox.readFileToBuffer({ path: path.posix.join(root, ".venv/bin/python") });
-  const command = python ? path.posix.join(root, ".venv/bin/python") : "python3";
+  const venvPython = path.posix.join(root, ".venv/bin/python");
+  const pythonCheck = await sandbox.runCommand("ls", ["-l", venvPython]);
+  const command = pythonCheck.exitCode === 0 ? venvPython : "python3";
   const result = await sandbox.runCommand({ cmd: command, args: [scriptPath], cwd: root });
   return { exitCode: result.exitCode, log: ((await result.stdout()) + "\n" + (await result.stderr())).trim().slice(-24_000) };
 }

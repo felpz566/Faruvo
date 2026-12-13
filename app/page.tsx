@@ -67,6 +67,8 @@ type FaruvoSettings = {
   instructions: string;
   detail: "concise" | "balanced" | "detailed";
   displayName: string;
+  personalities: FaruvoPersonality[];
+  activePersonalityId: string;
 };
 type SavedAccount = { email: string; name: string; image?: string };
 type SavedConversation = { id: string; title: string; messages: ChatMessage[]; archived: boolean; updatedAt: number; mode: "chat" | "code"; customTitle?: boolean };
@@ -120,7 +122,8 @@ export default function Home() {
   const [controller, setController] = useState<AbortController | null>(null);
   const [settings, setSettings] = useState<FaruvoSettings>(DEFAULT_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsSearch, setSettingsSearch] = useState("");\n  const [editingPersonalityId, setEditingPersonalityId] = useState<string | null>(null);\n  const [personalityName, setPersonalityName] = useState("");\n  const [personalityInstructions, setPersonalityInstructions] = useState("");\n  const personalityFileRef = useRef<HTMLInputElement>(null);\n  const [personalityNotice, setPersonalityNotice] = useState("");
+  const [settingsSearch, setSettingsSearch] = useState("");
+  const [editingPersonalityId, setEditingPersonalityId] = useState<string | null>(null);\n  const [personalityName, setPersonalityName] = useState("");\n  const [personalityInstructions, setPersonalityInstructions] = useState("");\n  const personalityFileRef = useRef<HTMLInputElement>(null);\n  const [personalityNotice, setPersonalityNotice] = useState("");
   const [settingsTab, setSettingsTab] = useState<"personalization" | "security" | "account" | "privacy" | "archived">("personalization");
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -352,6 +355,7 @@ export default function Home() {
             emojiFrequency: settings.emojiFrequency,
             instructions: settings.instructions.slice(0, 200),
             detail: settings.detail,
+            personality: settings.personalities.find((item) => item.id === settings.activePersonalityId)?.instructions || "",
           },
           trainingExamples: (() => {
             try {

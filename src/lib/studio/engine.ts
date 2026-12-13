@@ -161,13 +161,22 @@ export async function listProjectFiles(sandbox: Sandbox, projectId: string) {
   return (await result.stdout()).split(/\r?\n/).filter(Boolean).slice(0, 1000);
 }
 
-export async function runProjectCommand(sandbox: Sandbox, projectId: string, action: "install" | "test" | "build" | "python-check") {
+export async function runProjectCommand(sandbox: Sandbox, projectId: string, action: "install" | "test" | "build" | "python-check" | "python-install" | "python-test") {
   const cwd = projectRoot(projectId);
-  const commands: Record<typeof action, { cmd: string; args: string[] }> = {
+  if (action === "python-install") {
+    const requirements = await sandbox.readFileToBuffer({ path: path.posix.join(cwd, "requirements.txt") });
+    if (!requirements) return { exitCode: 0, log: "Nenhum requirements.txt encontrado; nenhuma dependência Python foi instalada." };
+    const venv = await sandbox.runCommand({ cmd: "python3", args: ["-m", "venv", ".venv"], cwd });
+    if (venv.exitCode !== 0) return { exitCode: venv.exitCode, log: (await venv.stderr()).slice(-12_000) };
+    const install = await sandbox.runCommand({ cmd: path.posix.join(cwd, ".venv/bin/pip"), args: ["install", "-r", "requirements.txt"], cwd });
+    return { exitCode: install.exitCode, log: ((await install.stdout()) + "\n" + (await install.stderr())).trim().slice(-24_000) };
+  }
+  const commands: Record<Exclude<typeof action, "python-install">, { cmd: string; args: string[] }> = {
     install: { cmd: "npm", args: ["install", "--no-audit", "--no-fund"] },
     test: { cmd: "npm", args: ["test", "--", "--run"] },
     build: { cmd: "npm", args: ["run", "build"] },
     "python-check": { cmd: "python3", args: ["-m", "compileall", "-q", "."] },
+    "python-test": { cmd: "python3", args: ["-m", "unittest", "discover", "-v"] },
   };
   const selected = commands[action];
   const result = await sandbox.runCommand({
@@ -247,4 +256,16 @@ export async function renameProjectFile(sandbox: Sandbox, projectId: string, old
   project.updatedAt = Date.now();
   await updateStudioProject(sandbox, project);
   return project;
+}
+
+export async function runPythonScript(sandbox: Sandbox, projectId: string, relativePath: string) {
+  if (!relativePath.endsWith(".py")) throw new Error("O script precisa ter extensão .py.");
+  const scriptPath = safeProjectPath(projectId, relativePath);
+  const exists = await sandbox.readFileToBuffer({ path: scriptPath });
+  if (!exists) throw new Error("Script Python não encontrado.");
+  const root = projectRoot(projectId);
+  const python = await sandbox.readFileToBuffer({ path: path.posix.join(root, ".venv/bin/python") });
+  const command = python ? path.posix.join(root, ".venv/bin/python") : "python3";
+  const result = await sandbox.runCommand({ cmd: command, args: [scriptPath], cwd: root });
+  return { exitCode: result.exitCode, log: ((await result.stdout()) + "\n" + (await result.stderr())).trim().slice(-24_000) };
 }

@@ -218,11 +218,12 @@ export async function createSourceArtifact(sandbox: Sandbox, projectId: string) 
     "import os, zipfile",
     "root = " + JSON.stringify(root),
     "output = " + JSON.stringify(zipPath),
-    "excluded = {'node_modules', '.next', '.git', 'artifacts', '__pycache__'}",
+    "excluded = {'node_modules', '.next', '.git', '.venv', 'artifacts', '__pycache__'}",
     "with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:",
     "    for current, dirs, files in os.walk(root):",
     "        dirs[:] = [name for name in dirs if name not in excluded]",
     "        for name in files:",
+    "            if name.startswith('.env') or name == '.npmrc' or name.endswith(('.pem', '.key')): continue",
     "            full = os.path.join(current, name)",
     "            archive.write(full, os.path.relpath(full, root))",
   ].join("\n");

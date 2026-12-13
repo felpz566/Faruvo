@@ -2426,3 +2426,13 @@ button:disabled{cursor:not-allowed;opacity:.55}
 
 .studio-file-toolbar-actions{display:flex;align-items:center;gap:5px}.studio-file-toolbar-actions button{display:inline-flex;align-items:center;gap:5px;padding:6px 8px;border:1px solid #34473a;border-radius:6px;background:#17221a;color:#c5d3c8;font-size:10px}
 @media(max-width:480px){.studio-file-toolbar-actions button{padding:6px}}
+
+
+/* APInex model selector in the chat composer */
+.composer-model-picker{position:relative;display:flex;align-items:center;min-width:0;margin-left:auto;margin-right:8px}
+.composer-model-picker select{appearance:none;max-width:min(42vw,230px);height:34px;padding:0 27px 0 10px;border:1px solid var(--border-subtle,#344238);border-radius:9px;background:var(--surface-soft,#17211b);color:var(--text-secondary,#c6d2c9);font:inherit;font-size:12px;outline:none;cursor:pointer}
+.composer-model-picker select:focus-visible{border-color:var(--accent,#9fbea7);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#9fbea7) 20%,transparent)}
+.composer-model-picker select:disabled{opacity:.65;cursor:wait}
+.composer-model-picker>svg{position:absolute;right:9px;pointer-events:none;color:var(--text-muted,#829087)}
+.composer-toolbar{gap:8px}
+@media(max-width:480px){.composer-model-picker{margin-right:4px}.composer-model-picker select{max-width:42vw;font-size:11px;padding-left:8px;padding-right:23px}.composer-model-picker>svg{right:7px}}

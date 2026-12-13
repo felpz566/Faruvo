@@ -14,6 +14,7 @@ export interface CompletionOptions {
   signal: AbortSignal;
   onToken?: (token: string) => void;
   searchMode?: "off" | "auto" | "search" | "deep";
+  provider?: "openrouter" | "apinex";
 }
 
 function extractText(content: string | Array<{ type?: string; text?: string }> | undefined) {
@@ -84,17 +85,17 @@ export async function streamOpenRouterCompletion({
   signal,
   onToken,
   searchMode = "auto",
+  provider = "openrouter",
 }: CompletionOptions): Promise<string> {
   const explicitSearch = requiresExplicitSearch(messages);
   const shouldSearch = searchMode !== "off" || explicitSearch;
   const requestedDomains = resolveRequestedDomains(messages);
-  const response = await fetch(OPENROUTER_CHAT_URL, {
+  const response = await fetch(provider === "apinex" ? "https://api.apinex.bond/v1/chat/completions" : OPENROUTER_CHAT_URL, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://faruvo.com",
-      "X-Title": "Faruvo",
+      ...(provider === "openrouter" ? { "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://faruvo.com", "X-Title": "Faruvo" } : {}),
     },
     body: JSON.stringify({
       model,
@@ -102,7 +103,7 @@ export async function streamOpenRouterCompletion({
       stream: true,
       max_tokens: 6000,
       temperature: 0.65,
-      ...(shouldSearch ? {
+      ...(shouldSearch && provider === "openrouter" ? {
         tools: [{
           type: "openrouter:web_search",
           parameters: {
@@ -215,19 +216,20 @@ export async function generateClarificationForm({
   model,
   request,
   signal,
+  provider = "openrouter",
 }: {
   token: string;
   model: string;
   request: string;
   signal: AbortSignal;
+  provider?: "openrouter" | "apinex";
 }): Promise<ClarificationForm | null> {
-  const response = await fetch(OPENROUTER_CHAT_URL, {
+  const response = await fetch(provider === "apinex" ? "https://api.apinex.bond/v1/chat/completions" : OPENROUTER_CHAT_URL, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://faruvo.com",
-      "X-Title": "Faruvo",
+      ...(provider === "openrouter" ? { "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://faruvo.com", "X-Title": "Faruvo" } : {}),
     },
     body: JSON.stringify({
       model,

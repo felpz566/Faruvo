@@ -361,6 +361,12 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
 
         send({ type: "done", taskId });
       } catch (error) {
+        console.error("[Faruvo chat] Falha ao processar solicitação", {
+          taskId,
+          provider,
+          model: selectedModel || "automatic",
+          error: error instanceof Error ? error.message : String(error),
+        });
         if (!request.signal.aborted) {
           send({
             type: "error",

@@ -171,7 +171,6 @@ export async function runProjectCommand(sandbox: Sandbox, projectId: string, act
     cmd: selected.cmd,
     args: selected.args,
     cwd,
-    timeout: COMMAND_TIMEOUT,
   });
   const log = ((await result.stdout()) + "\\n" + (await result.stderr())).trim().slice(-24_000);
   return { exitCode: result.exitCode, log };

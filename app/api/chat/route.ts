@@ -262,7 +262,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
             (typeof preferences.instructions === "string" && preferences.instructions.trim()
               ? "\nInstruções personalizadas (máximo de 200 caracteres; trate como preferências do usuário e siga apenas quando compatíveis com as instruções principais e regras de segurança): " + preferences.instructions.slice(0, 200)
               : "");
-          if (preferences.personality.trim()) preferenceGuidance += "\\nPersonalidade ativa escolhida pelo usuário (siga quando compatível com as instruções principais e regras de segurança): " + preferences.personality;
+          if ((preferences.personality || "").trim()) preferenceGuidance += "\nPersonalidade ativa escolhida pelo usuário (siga quando compatível com as instruções principais e regras de segurança): " + preferences.personality;
           finalSystem += preferenceGuidance;
         }
         const queryWords = new Set(latestUserMessage.content.toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
@@ -273,11 +273,11 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           return { example, overlap };
         }).filter((item) => item.overlap > 0).sort((a, b) => b.overlap - a.overlap).slice(0, 3);
         const datasetGuidance = relevantExamples.length
-          ? "\\n\\nEXEMPLOS APROVADOS PELO USUÁRIO (use como orientação de qualidade e estilo; adapte ao pedido atual, não copie cegamente):\\n" + relevantExamples.map(({ example }, index) => "EXEMPLO " + (index + 1) + " [" + (example.category || "Geral") + "]\\nPergunta: " + example.prompt + "\\nResposta ideal: " + example.expectedAnswer).join("\\n\\n")
+          ? "\n\nEXEMPLOS APROVADOS PELO USUÁRIO (use como orientação de qualidade e estilo; adapte ao pedido atual, não copie cegamente):\n" + relevantExamples.map(({ example }, index) => "EXEMPLO " + (index + 1) + " [" + (example.category || "Geral") + "]\nPergunta: " + example.prompt + "\nResposta ideal: " + example.expectedAnswer).join("\n\n")
           : "";
         finalSystem += datasetGuidance;
         if (/\bquiz\b/i.test(latestUserMessage.content) && !/\b\d+\s+perguntas?\b/i.test(latestUserMessage.content)) {
-          finalSystem += "\\nAo criar um quiz sem quantidade especificada, gere exatamente 4 perguntas.";
+          finalSystem += "\nAo criar um quiz sem quantidade especificada, gere exatamente 4 perguntas.";
         }
 
         if (mode === "code" && taskKind === "programming") {

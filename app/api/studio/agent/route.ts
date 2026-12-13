@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
 import { auth } from "@/auth";
-import { createStudioProject, createSourceArtifact, findStudioProject, getWorkspace, listProjectFiles, runProjectCommand, startProjectPreview, updateStudioProject, writeProjectFiles } from "@/lib/studio/engine";
+import { createStudioProject, createSourceArtifact, deleteProjectFile, findStudioProject, getWorkspace, listProjectFiles, renameProjectFile, runProjectCommand, safeProjectPath, startProjectPreview, updateStudioProject, writeProjectFiles } from "@/lib/studio/engine";
 import type { StudioProject } from "@/lib/studio/engine";
 
 export const runtime = "nodejs";
@@ -16,6 +16,8 @@ const tools = [
   { type: "function", function: { name: "list_files", description: "Lista os arquivos existentes no projeto.", parameters: { type: "object", properties: { project_id: { type: "string" } }, required: ["project_id"], additionalProperties: false } } },
   { type: "function", function: { name: "read_file", description: "Lê o conteúdo de um arquivo do projeto.", parameters: { type: "object", properties: { project_id: { type: "string" }, path: { type: "string" } }, required: ["project_id", "path"], additionalProperties: false } } },
   { type: "function", function: { name: "write_files", description: "Cria ou substitui vários arquivos do projeto.", parameters: { type: "object", properties: { project_id: { type: "string" }, files: { type: "array", items: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path", "content"], additionalProperties: false }, minItems: 1, maxItems: 80 } }, required: ["project_id", "files"], additionalProperties: false } } },
+  { type: "function", function: { name: "delete_file", description: "Exclui um arquivo do projeto.", parameters: { type: "object", properties: { project_id: { type: "string" }, path: { type: "string" } }, required: ["project_id", "path"], additionalProperties: false } } },
+  { type: "function", function: { name: "rename_file", description: "Renomeia ou move um arquivo dentro do projeto.", parameters: { type: "object", properties: { project_id: { type: "string" }, path: { type: "string" }, new_path: { type: "string" } }, required: ["project_id", "path", "new_path"], additionalProperties: false } } },
   { type: "function", function: { name: "run_project_command", description: "Executa uma tarefa permitida dentro do sandbox: instalar dependências, testar, compilar web/Node ou verificar sintaxe Python.", parameters: { type: "object", properties: { project_id: { type: "string" }, command: { type: "string", enum: ["install", "test", "build", "python-check"] } }, required: ["project_id", "command"], additionalProperties: false } } },
   { type: "function", function: { name: "start_preview", description: "Inicia o servidor web do projeto e retorna uma URL de preview real.", parameters: { type: "object", properties: { project_id: { type: "string" } }, required: ["project_id"], additionalProperties: false } } },
   { type: "function", function: { name: "build_project", description: "Executa o build real e cria um ZIP do código-fonte somente se o build terminar com exit code zero.", parameters: { type: "object", properties: { project_id: { type: "string" } }, required: ["project_id"], additionalProperties: false } } },
@@ -112,7 +114,6 @@ export async function POST(request: NextRequest) {
           }
           case "read_file": {
             if (!projectId || requestedId !== projectId || typeof args.path !== "string") throw new Error("Arquivo ou projeto inválido.");
-            const { safeProjectPath } = await import("@/lib/studio/engine");
             const file = await sandbox.readFileToBuffer({ path: safeProjectPath(projectId, args.path) });
             result = file ? { path: args.path, content: file.toString("utf8").slice(0, 120_000) } : { error: "Arquivo não encontrado." };
             break;
@@ -120,6 +121,16 @@ export async function POST(request: NextRequest) {
           case "write_files": {
             if (!projectId || requestedId !== projectId || !Array.isArray(args.files)) throw new Error("Arquivos ou projeto inválidos.");
             result = await writeProjectFiles(sandbox, projectId, args.files as Array<{ path: string; content: string }>);
+            break;
+          }
+          case "delete_file": {
+            if (!projectId || requestedId !== projectId || typeof args.path !== "string") throw new Error("Arquivo ou projeto inválido.");
+            result = await deleteProjectFile(sandbox, projectId, args.path);
+            break;
+          }
+          case "rename_file": {
+            if (!projectId || requestedId !== projectId || typeof args.path !== "string" || typeof args.new_path !== "string") throw new Error("Informe o arquivo atual e o novo caminho.");
+            result = await renameProjectFile(sandbox, projectId, args.path, args.new_path);
             break;
           }
           case "run_project_command": {

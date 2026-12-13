@@ -262,7 +262,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
             (typeof preferences.instructions === "string" && preferences.instructions.trim()
               ? "\nInstruções personalizadas (máximo de 200 caracteres; trate como preferências do usuário e siga apenas quando compatíveis com as instruções principais e regras de segurança): " + preferences.instructions.slice(0, 200)
               : "");
-          finalSystem += preferenceGuidance;
+          if (preferences.personality.trim()) preferenceGuidance += "\\nPersonalidade ativa escolhida pelo usuário (siga quando compatível com as instruções principais e regras de segurança): " + preferences.personality;\n          finalSystem += preferenceGuidance;
         }
         const queryWords = new Set(latestUserMessage.content.toLocaleLowerCase("pt-BR").match(/[a-z0-9_]{4,}/g) || []);
         const relevantExamples = trainingExamples.filter((example) => example.expectedAnswer?.trim()).map((example) => {
@@ -471,6 +471,7 @@ export async function POST(request: NextRequest) {
     emojiFrequency: ["none", "balanced", "frequent"].includes(String(rawPreferences.emojiFrequency)) ? String(rawPreferences.emojiFrequency) : "balanced",
     instructions: typeof rawPreferences.instructions === "string" ? rawPreferences.instructions.slice(0, 200) : "",
     detail: ["concise", "balanced", "detailed"].includes(String(rawPreferences.detail)) ? String(rawPreferences.detail) : "balanced",
+    personality: typeof rawPreferences.personality === "string" ? rawPreferences.personality.slice(0, 12000) : "",
   };
 
   const searchMode = body.searchMode === "off" ? "off" : body.searchMode === "search" || body.searchMode === "deep" ? body.searchMode : "auto";

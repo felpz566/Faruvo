@@ -876,6 +876,21 @@ export default function Home() {
                     <Paperclip size={18} />
                   </button>
                 </div>
+                <div className="composer-model-picker">
+                  <select
+                    aria-label="Modelo de IA"
+                    title={modelsError || "Selecionar modelo de IA"}
+                    value={selectedModel}
+                    onChange={(event) => setSelectedModel(event.target.value)}
+                    disabled={modelsLoading || availableModels.length === 0 || running}
+                  >
+                    {availableModels.length > 0 ? <optgroup label="APInex · Catálogo completo">
+                      {availableModels.map((modelId) => <option key={modelId} value={modelId}>{modelId}</option>)}
+                    </optgroup> : <option value="auto">{modelsLoading ? "Carregando modelos..." : modelsError ? "APInex indisponível" : "Modelos APInex"}</option>}
+                    <option value="auto">Automático · OpenRouter</option>
+                  </select>
+                  <ChevronDown size={13} aria-hidden="true" />
+                </div>
                 {running ? (
                   <button className="send-button stop-button" type="button" onClick={stopGeneration} aria-label="Parar geração">
                     <Square size={14} />

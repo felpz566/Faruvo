@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
 import { auth } from "@/auth";
-import { createStudioProject, createSourceArtifact, deleteProjectFile, findStudioProject, getWorkspace, listProjectFiles, renameProjectFile, runProjectCommand, safeProjectPath, startProjectPreview, updateStudioProject, writeProjectFiles } from "@/lib/studio/engine";
+import { createStudioProject, createSourceArtifact, deleteProjectFile, findStudioProject, getWorkspace, listProjectFiles, renameProjectFile, runProjectCommand, runPythonScript, safeProjectPath, startProjectPreview, updateStudioProject, writeProjectFiles } from "@/lib/studio/engine";
 import type { StudioProject } from "@/lib/studio/engine";
 
 export const runtime = "nodejs";
@@ -27,7 +27,8 @@ const tools = [
   { type: "function", function: { name: "write_files", description: "Cria ou substitui vários arquivos do projeto.", parameters: { type: "object", properties: { project_id: { type: "string" }, files: { type: "array", items: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path", "content"], additionalProperties: false }, minItems: 1, maxItems: 80 } }, required: ["project_id", "files"], additionalProperties: false } } },
   { type: "function", function: { name: "delete_file", description: "Exclui um arquivo do projeto.", parameters: { type: "object", properties: { project_id: { type: "string" }, path: { type: "string" } }, required: ["project_id", "path"], additionalProperties: false } } },
   { type: "function", function: { name: "rename_file", description: "Renomeia ou move um arquivo dentro do projeto.", parameters: { type: "object", properties: { project_id: { type: "string" }, path: { type: "string" }, new_path: { type: "string" } }, required: ["project_id", "path", "new_path"], additionalProperties: false } } },
-  { type: "function", function: { name: "run_project_command", description: "Executa uma tarefa permitida dentro do sandbox: instalar dependências, testar, compilar web/Node ou verificar sintaxe Python.", parameters: { type: "object", properties: { project_id: { type: "string" }, command: { type: "string", enum: ["install", "test", "build", "python-check"] } }, required: ["project_id", "command"], additionalProperties: false } } },
+  { type: "function", function: { name: "run_project_command", description: "Executa uma tarefa permitida dentro do sandbox: instalar dependências, testar, compilar web/Node ou verificar sintaxe Python.", parameters: { type: "object", properties: { project_id: { type: "string" }, command: { type: "string", enum: ["install", "test", "build", "python-check", "python-install", "python-test"] } }, required: ["project_id", "command"], additionalProperties: false } } },
+  { type: "function", function: { name: "run_python_script", description: "Executa um script .py no ambiente isolado do projeto.", parameters: { type: "object", properties: { project_id: { type: "string" }, path: { type: "string" } }, required: ["project_id", "path"], additionalProperties: false } } },
   { type: "function", function: { name: "start_preview", description: "Inicia o servidor web do projeto e retorna uma URL de preview real.", parameters: { type: "object", properties: { project_id: { type: "string" } }, required: ["project_id"], additionalProperties: false } } },
   { type: "function", function: { name: "build_project", description: "Executa o build real e cria um ZIP do código-fonte somente se o build terminar com exit code zero.", parameters: { type: "object", properties: { project_id: { type: "string" } }, required: ["project_id"], additionalProperties: false } } },
 ] as const;
@@ -149,8 +150,14 @@ export async function POST(request: NextRequest) {
           case "run_project_command": {
             if (!projectId || requestedId !== projectId) throw new Error("Projeto não autorizado.");
             const command = args.command;
-            if (command !== "install" && command !== "test" && command !== "build" && command !== "python-check") throw new Error("Comando não permitido.");
+            if (command !== "install" && command !== "test" && command !== "build" && command !== "python-check" && command !== "python-install" && command !== "python-test") throw new Error("Comando não permitido.");
             const run = await runProjectCommand(sandbox, projectId, command);
+            result = { exitCode: run.exitCode, success: run.exitCode === 0, log: run.log };
+            break;
+          }
+          case "run_python_script": {
+            if (!projectId || requestedId !== projectId || typeof args.path !== "string") throw new Error("Script ou projeto inválido.");
+            const run = await runPythonScript(sandbox, projectId, args.path);
             result = { exitCode: run.exitCode, success: run.exitCode === 0, log: run.log };
             break;
           }

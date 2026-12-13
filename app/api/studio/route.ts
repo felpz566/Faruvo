@@ -84,6 +84,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const email = await requireUser();
   if (!email) return Response.json({ error: "Entre na sua conta para acessar o Faruvo Studio." }, { status: 401 });
+  const origin = request.headers.get("origin");
+  if (origin && origin !== request.nextUrl.origin) return Response.json({ error: "Origem não permitida." }, { status: 403 });
+  if (Number(request.headers.get("content-length") || 0) > 6_000_000) return Response.json({ error: "Solicitação muito grande." }, { status: 413 });
   let body: Record<string, unknown>;
   try {
     body = await request.json() as Record<string, unknown>;

@@ -4,6 +4,7 @@ import { classifyTask, selectModel } from "@/lib/ai/model-router";
 import { generateClarificationForm, streamOpenRouterCompletion, toModelMessages } from "@/lib/ai/openrouter";
 import type { ChatMessage } from "@/types/chat";
 import type { ActivityEvent } from "@/types/activity";
+import { isValidApinexModel } from "@/lib/ai/apinex";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -148,7 +149,7 @@ function finalizerPrompt(task: "programming" | "reasoning") {
   ].join("\n");
 }
 
-function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojiFrequency?: string; instructions?: string; detail?: string }, searchMode: "off" | "auto" | "search" | "deep" = "auto") {
+function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, provider: "openrouter" | "apinex", selectedModel: string | null, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojiFrequency?: string; instructions?: string; detail?: string }, searchMode: "off" | "auto" | "search" | "deep" = "auto") {
   const encoder = new TextEncoder();
   const taskId = crypto.randomUUID();
 
@@ -200,7 +201,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           ? activity("thinking", "Analisando sua solicitação", "Organizando os pontos importantes da pergunta.")
           : () => {};
         const hasVisualAttachments = latestUserMessage.attachments?.some((attachment) => attachment.mimeType.startsWith("image/")) ?? false;
-        const model = await selectModel(token, taskKind, hasVisualAttachments);
+        const model = selectedModel || await selectModel(token, taskKind, hasVisualAttachments);
         classify("completed", "Análise inicial concluída.");
 
         if (creationRequest) {
@@ -210,6 +211,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
               model,
               request: latestUserMessage.content,
               signal: request.signal,
+              provider,
             });
             if (form) {
               send({ type: "form", form, taskId });
@@ -289,6 +291,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
               signal: request.signal,
               onToken: (value) => send({ type: "token", token: value, taskId }),
               searchMode,
+              provider,
             });
           } catch (error) {
             generating("failed", error instanceof Error ? error.message : "Falha ao gerar o projeto.");
@@ -310,6 +313,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
               messages: [{ role: "system", content: finalSystem }, ...history],
               signal: request.signal,
               searchMode,
+              provider,
             });
           } catch (error) {
             stage("failed", error instanceof Error ? error.message : "Falha na etapa especializada.");
@@ -317,7 +321,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           }
           stage("completed", "Análise especializada concluída.");
 
-          const writerModel = await selectModel(token, "writing");
+          const writerModel = selectedModel || await selectModel(token, "writing");
           finalSystem = finalizerPrompt(taskKind) + preferenceGuidance + (mode === "code" || mode === "training" ? "\nPreserve integralmente a prévia HTML autocontida em bloco ```html e o código-fonte necessário. Não omita a prévia quando ela tiver sido gerada na etapa técnica." : "") + datasetGuidance;
           finalMessages = [
             ...history,
@@ -336,6 +340,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
               messages: [{ role: "system", content: finalSystem }, ...finalMessages],
               signal: request.signal,
               onToken: (value) => send({ type: "token", token: value, taskId }),
+              provider,
             });
           } catch (error) {
             writing("failed", error instanceof Error ? error.message : "Falha ao preparar a resposta.");
@@ -349,6 +354,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
             messages: [{ role: "system", content: finalSystem }, ...finalMessages],
             signal: request.signal,
             onToken: (value) => send({ type: "token", token: value, taskId }),
+            provider,
           });
         }
 
@@ -402,20 +408,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const token = process.env.OPEN_ROUTER_TOKEN;
-  if (!token) {
-    return Response.json(
-      { error: "O secret OPEN_ROUTER_TOKEN não está configurado no ambiente do servidor." },
-      { status: 503 },
-    );
-  }
-
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > MAX_REQUEST_BYTES) {
     return Response.json({ error: "A solicitação é grande demais." }, { status: 413 });
   }
 
-  let body: { messages?: unknown; trainingExamples?: unknown; mode?: unknown; preferences?: unknown; searchMode?: unknown };
+  let body: { messages?: unknown; trainingExamples?: unknown; mode?: unknown; preferences?: unknown; searchMode?: unknown; selectedModel?: unknown };
   try {
     const parsed = await readLimitedJson(request);
     if (parsed.tooLarge) return Response.json({ error: "A solicitação é grande demais." }, { status: 413 });
@@ -425,7 +423,7 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Corpo da solicitação inválido." }, { status: 400 });
   }
 
-  if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > MAX_MESSAGES) {
+  const selectedModel = typeof body.selectedModel === "string" && body.selectedModel !== "auto" ? body.selectedModel : null;\n  const provider = selectedModel ? "apinex" : "openrouter";\n  const token = provider === "apinex" ? process.env.APINEX_API_KEY : process.env.OPEN_ROUTER_TOKEN;\n  if (!token) return Response.json({ error: provider === "apinex" ? "O secret APINEX_API_KEY não está configurado no ambiente do servidor." : "O secret OPEN_ROUTER_TOKEN não está configurado no ambiente do servidor." }, { status: 503 });\n  if (selectedModel) {\n    try { if (!(await isValidApinexModel(selectedModel))) return Response.json({ error: "O modelo selecionado não está disponível no catálogo APInex." }, { status: 400 }); }\n    catch (error) { return Response.json({ error: error instanceof Error ? error.message : "Não foi possível validar o modelo APInex." }, { status: 502 }); }\n  }\n\n  if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > MAX_MESSAGES) {
     return Response.json({ error: "A conversa precisa conter entre 1 e 40 mensagens." }, { status: 400 });
   }
 
@@ -464,5 +462,5 @@ export async function POST(request: NextRequest) {
   };
 
   const searchMode = body.searchMode === "off" ? "off" : body.searchMode === "search" || body.searchMode === "deep" ? body.searchMode : "auto";
-  return createSseResponse(request, body.messages as ChatMessage[], token, mode, trainingExamples, preferences, searchMode);
+  return createSseResponse(request, body.messages as ChatMessage[], token, provider, selectedModel, mode, trainingExamples, preferences, searchMode);
 }

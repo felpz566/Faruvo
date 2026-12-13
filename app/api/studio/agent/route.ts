@@ -177,7 +177,7 @@ export async function POST(request: NextRequest) {
               artifact = { name: "source.zip", path: artifactPath, size };
             }
             project.status = run.exitCode === 0 ? "ready" : "failed";
-            project.builds = [{ id: randomUUID(), status: run.exitCode === 0 ? "success" : "failed", createdAt: Date.now(), log: run.log, ...(artifactPath ? { artifactPath } : {}) }, ...project.builds].slice(0, 20);
+            project.builds = [{ id: randomUUID(), status: run.exitCode === 0 ? "success" as const : "failed" as const, createdAt: Date.now(), log: run.log, ...(artifactPath ? { artifactPath } : {}) }, ...project.builds].slice(0, 20);
             project.updatedAt = Date.now(); await updateStudioProject(sandbox, project);
             result = { status: buildStatus, exitCode: run.exitCode, log: run.log, artifact };
             break;

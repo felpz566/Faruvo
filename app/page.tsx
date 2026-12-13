@@ -48,9 +48,10 @@ import { CodeResult, collectGeneratedFiles } from "@/components/code-result";
 import { GeneratedFilesPanel } from "@/components/generated-files-panel";
 import dynamic from "next/dynamic";
 
-const StudioWorkspace = dynamic(() => import("@/components/studio-workspace").then((module) => module.StudioWorkspace), { ssr: false });
 import type { ActivityEvent } from "@/types/activity";
 import type { ChatMessage, ChatStreamEvent, ClarificationForm } from "@/types/chat";
+
+const StudioWorkspace = dynamic(() => import("@/components/studio-workspace").then((module) => module.StudioWorkspace), { ssr: false });
 
 const starterIdeas = [
   { emoji: "💡", label: "Explique um assunto de forma simples" },

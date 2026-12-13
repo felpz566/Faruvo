@@ -2415,3 +2415,11 @@ button:disabled{cursor:not-allowed;opacity:.55}
 .studio-empty{padding:12px;color:#77867c;font-size:10px;line-height:1.5}
 @media(max-width:800px){.studio-overlay{padding:0}.studio-shell{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}.studio-layout{grid-template-columns:145px minmax(0,1fr)}.studio-editor-layout{grid-template-columns:125px minmax(0,1fr)}.studio-project-toolbar{align-items:flex-start;flex-direction:column}.studio-run-actions{width:100%}.studio-run-actions button{flex:1;justify-content:center;padding:7px 5px;font-size:9px}}
 @media(max-width:480px){.studio-layout{grid-template-columns:112px minmax(0,1fr)}.studio-editor-layout{grid-template-columns:100px minmax(0,1fr)}.studio-header{padding:0 12px}.studio-brand small{display:none}.studio-side-heading{padding:10px 7px 7px}.studio-project-item{gap:5px;padding:8px 5px}.studio-project-item strong{font-size:9px}.studio-project-item small{font-size:8px}.studio-file-list button{padding:7px 4px;font-size:9px}.studio-project-toolbar{padding:10px}.studio-run-actions{gap:4px}.studio-run-actions button span{display:none}.studio-footer{gap:7px;padding:0 8px}.studio-footer a{font-size:9px}}
+
+
+.studio-agent-bar{display:flex;align-items:flex-end;gap:9px;padding:10px 14px;border-bottom:1px solid #29372e;background:#101812}
+.studio-agent-bar textarea{flex:1;min-height:42px;max-height:110px;resize:vertical;padding:10px 11px;border:1px solid #35473a;border-radius:7px;outline:0;background:#0b120d;color:#e0e9e2;font:11px/1.55 inherit}
+.studio-agent-bar textarea:focus{border-color:#78947d}
+.studio-agent-bar button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:105px;height:40px;padding:0 12px;border:1px solid #607e65;border-radius:7px;background:#c6dcc9;color:#17251a;font-size:11px;font-weight:600}
+.studio-agent-bar button:disabled{opacity:.5}
+@media(max-width:480px){.studio-agent-bar{padding:8px;gap:6px}.studio-agent-bar button{min-width:42px;width:42px;padding:0}.studio-agent-bar button span{display:none}.studio-agent-bar textarea{font-size:10px}}

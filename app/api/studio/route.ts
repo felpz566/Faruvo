@@ -134,6 +134,7 @@ export async function POST(request: NextRequest) {
       return Response.json({ previewUrl });
     }
     if (action === "build") {
+      if (project.kind === "android" || project.kind === "windows") throw new Error("A toolchain de Android/Windows ainda não está instalada neste ambiente. Nenhum APK ou EXE foi gerado.");
       project.status = "building";
       project.updatedAt = Date.now();
       await updateStudioProject(sandbox, project);

@@ -56,23 +56,25 @@ export function StudioWorkspace({ onClose }: Props) {
     return () => { active = false; };
   }, []);
 
+  const selectedId = selected?.id;
+
   useEffect(() => {
-    if (!selected) return;
+    if (!selectedId) return;
     let active = true;
-    request<{ files: string[] }>("/api/studio?action=files&projectId=" + encodeURIComponent(selected.id))
+    request<{ files: string[] }>("/api/studio?action=files&projectId=" + encodeURIComponent(selectedId))
       .then((data) => { if (active) setFiles(data.files); })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Falha ao listar arquivos."); });
     return () => { active = false; };
-  }, [selected?.id]);
+  }, [selectedId]);
 
   useEffect(() => {
-    if (!selected || !filePath) return;
+    if (!selectedId || !filePath) return;
     let active = true;
-    request<{ content: string }>("/api/studio?action=file&projectId=" + encodeURIComponent(selected.id) + "&path=" + encodeURIComponent(filePath))
+    request<{ content: string }>("/api/studio?action=file&projectId=" + encodeURIComponent(selectedId) + "&path=" + encodeURIComponent(filePath))
       .then((data) => { if (active) setContent(data.content); })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Falha ao abrir arquivo."); });
     return () => { active = false; };
-  }, [selected?.id, filePath]);
+  }, [selectedId, filePath]);
 
   async function buildWithAgent() {
     if (!agentPrompt.trim()) return;

@@ -75,8 +75,16 @@ export async function getWorkspace(email: string) {
   });
 }
 
+
+async function ensureDirectory(sandbox: Sandbox, directory: string) {
+  const result = await sandbox.runCommand("mkdir", ["-p", "--", directory]);
+  if (result.exitCode !== 0) {
+    throw new Error((await result.stderr()).slice(0, 1000) || "Não foi possível criar a pasta do projeto.");
+  }
+}
+
 export async function readWorkspaceIndex(sandbox: Sandbox): Promise<WorkspaceIndex> {
-  await sandbox.mkDir(ROOT);
+  await ensureDirectory(sandbox, ROOT);
   const file = await sandbox.readFileToBuffer({ path: path.posix.join(ROOT, "projects.json") });
   if (!file) return { projects: [] };
   try {
@@ -107,7 +115,7 @@ export async function createStudioProject(sandbox: Sandbox, name: string, kind: 
     files: [],
     builds: [],
   };
-  await sandbox.mkDir(projectRoot(project.id));
+  await ensureDirectory(sandbox, projectRoot(project.id));
   await writeWorkspaceIndex(sandbox, { projects: [project, ...index.projects] });
   return project;
 }
@@ -139,7 +147,7 @@ export async function writeProjectFiles(sandbox: Sandbox, projectId: string, fil
     return { path: absolute, content: Buffer.from(file.content, "utf8") };
   });
   if (total > MAX_TOTAL_WRITE_BYTES) throw new Error("O conjunto de arquivos excede 5 MB por operação.");
-  for (const file of writes) await sandbox.mkDir(path.posix.dirname(file.path));
+  for (const file of writes) await ensureDirectory(sandbox, path.posix.dirname(file.path));
   await sandbox.writeFiles(writes);
   const { project } = await findStudioProject(sandbox, projectId);
   const paths = new Set(project.files);
@@ -212,7 +220,7 @@ export async function startProjectPreview(sandbox: Sandbox, projectId: string) {
 export async function createSourceArtifact(sandbox: Sandbox, projectId: string) {
   const root = projectRoot(projectId);
   const artifacts = path.posix.join(root, "artifacts");
-  await sandbox.mkDir(artifacts);
+  await ensureDirectory(sandbox, artifacts);
   const zipPath = path.posix.join(artifacts, "source.zip");
   const script = [
     "import os, zipfile",
@@ -249,7 +257,7 @@ export async function renameProjectFile(sandbox: Sandbox, projectId: string, old
   const source = safeProjectPath(projectId, oldPath);
   const destination = safeProjectPath(projectId, newPath);
   if (source === destination) throw new Error("O nome do arquivo não mudou.");
-  await sandbox.mkDir(path.posix.dirname(destination));
+  await ensureDirectory(sandbox, path.posix.dirname(destination));
   const result = await sandbox.runCommand("mv", ["-T", "--", source, destination]);
   if (result.exitCode !== 0) throw new Error((await result.stderr()).slice(0, 1000) || "Não foi possível renomear o arquivo.");
   const { project } = await findStudioProject(sandbox, projectId);

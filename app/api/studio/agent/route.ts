@@ -152,6 +152,7 @@ export async function POST(request: NextRequest) {
           case "build_project": {
             if (!projectId || requestedId !== projectId) throw new Error("Projeto não autorizado.");
             const project = (await findStudioProject(sandbox, projectId)).project;
+            if (project.kind === "android" || project.kind === "windows") throw new Error("A toolchain de Android/Windows não está instalada. Não é possível gerar APK/EXE neste ambiente.");
             project.status = "building"; await updateStudioProject(sandbox, project);
             const run = await runProjectCommand(sandbox, projectId, project.kind === "python" ? "python-check" : "build");
             buildStatus = run.exitCode === 0 ? "success" : "failed";

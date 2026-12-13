@@ -149,7 +149,7 @@ function finalizerPrompt(task: "programming" | "reasoning") {
   ].join("\n");
 }
 
-function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, provider: "openrouter" | "apinex", selectedModel: string | null, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojiFrequency?: string; instructions?: string; detail?: string }, searchMode: "off" | "auto" | "search" | "deep" = "auto") {
+function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, provider: "openrouter" | "apinex", selectedModel: string | null, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojiFrequency?: string; instructions?: string; detail?: string; personality?: string }, searchMode: "off" | "auto" | "search" | "deep" = "auto") {
   const encoder = new TextEncoder();
   const taskId = crypto.randomUUID();
 

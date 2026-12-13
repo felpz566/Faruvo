@@ -33,6 +33,7 @@ export function StudioWorkspace({ onClose }: Props) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [kind, setKind] = useState<Project["kind"]>("web");
+  const [agentPrompt, setAgentPrompt] = useState("");
 
   async function refreshProjects() {
     const data = await request<{ projects: Project[] }>("/api/studio?action=projects");
@@ -72,6 +73,21 @@ export function StudioWorkspace({ onClose }: Props) {
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Falha ao abrir arquivo."); });
     return () => { active = false; };
   }, [selected?.id, filePath]);
+
+  async function buildWithAgent() {
+    if (!agentPrompt.trim()) return;
+    setBusy("agent"); setError(""); setTab("console"); setLogs("O Faruvo está planejando e construindo o projeto...");
+    try {
+      const data = await request<{ answer: string; project: Project | null; previewUrl: string | null; artifact: { name: string; path: string; size: number } | null; buildStatus: string | null }>("/api/studio/agent", { method: "POST", body: JSON.stringify({ prompt: agentPrompt, ...(selected ? { projectId: selected.id } : {}) }) });
+      setLogs(data.answer + (data.previewUrl ? "\\n\\nPreview: " + data.previewUrl : "") + (data.artifact ? "\\n\\nArtefato: " + data.artifact.name + " · " + (data.artifact.size / 1024).toFixed(1) + " KB" : ""));
+      if (data.project) { setSelected(data.project); setProjects((old) => [data.project!, ...old.filter((p) => p.id !== data.project!.id)]); }
+      if (data.previewUrl) { setPreview(data.previewUrl); }
+      setAgentPrompt("");
+      await refreshProjects();
+      if (data.project) await refreshFiles(data.project);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao executar o agente."); setLogs(reason instanceof Error ? reason.message : "Falha ao executar o agente."); }
+    finally { setBusy(""); }
+  }
 
   async function createProject() {
     if (!name.trim()) return;
@@ -136,6 +152,7 @@ export function StudioWorkspace({ onClose }: Props) {
           <div className="studio-brand"><Code2 size={18} /><span><strong>Faruvo Studio</strong><small>Ambiente de desenvolvimento</small></span></div>
           <div className="studio-header-actions">{selected && <span className={"studio-status " + selected.status}>{selected.status === "ready" ? "Pronto" : selected.status === "failed" ? "Falha no build" : selected.status === "building" ? "Compilando" : "Rascunho"}</span>}<button type="button" className="studio-icon-button" onClick={onClose} aria-label="Fechar Studio"><X size={18} /></button></div>
         </header>
+        <form className="studio-agent-bar" onSubmit={(event) => { event.preventDefault(); void buildWithAgent(); }}><textarea value={agentPrompt} onChange={(event) => setAgentPrompt(event.target.value)} rows={2} placeholder={selected ? "Peça ao Faruvo para continuar trabalhando neste projeto..." : "Descreva o que deseja criar. O Faruvo vai escrever os arquivos, instalar dependências e executar os testes disponíveis..."} /><button type="submit" disabled={!agentPrompt.trim() || !!busy}>{busy === "agent" ? <LoaderCircle size={15} /> : <Play size={15} />} <span>{busy === "agent" ? "Construindo..." : "Construir"}</span></button></form>
         <div className="studio-layout">
           <aside className="studio-projects">
             <div className="studio-side-heading"><span>PROJETOS</span><button type="button" onClick={() => setCreating((v) => !v)} aria-label="Novo projeto"><FolderPlus size={16} /></button></div>
@@ -155,7 +172,7 @@ export function StudioWorkspace({ onClose }: Props) {
           </main>
         </div>
         {error && <div className="studio-error" role="alert">{error}<button type="button" onClick={() => setError("")}><X size={14} /></button></div>}
-        {busy && <div className="studio-busy"><LoaderCircle size={14} /> {busy === "build" ? "Compilando projeto..." : busy === "preview" ? "Iniciando preview..." : busy === "install" ? "Instalando dependências..." : "Processando..."}</div>}
+        {busy && <div className="studio-busy"><LoaderCircle size={14} /> {busy === "agent" ? "O agente está trabalhando..." : busy === "build" ? "Compilando projeto..." : busy === "preview" ? "Iniciando preview..." : busy === "install" ? "Instalando dependências..." : "Processando..."}</div>}
       </section>
     </div>
   );

@@ -3,11 +3,13 @@ import { randomUUID } from "node:crypto";
 import { auth } from "@/auth";
 import {
   createSourceArtifact,
+  deleteProjectFile,
   createStudioProject,
   findStudioProject,
   getWorkspace,
   listProjectFiles,
   readWorkspaceIndex,
+  renameProjectFile,
   runProjectCommand,
   safeProjectPath,
   startProjectPreview,
@@ -104,6 +106,16 @@ export async function POST(request: NextRequest) {
 
     if (action === "writeFiles") {
       const updated = await writeProjectFiles(sandbox, project.id, body.files as Array<{ path: string; content: string }>);
+      return Response.json({ project: updated });
+    }
+    if (action === "deleteFile") {
+      if (typeof body.path !== "string") throw new Error("Informe o caminho do arquivo.");
+      const updated = await deleteProjectFile(sandbox, project.id, body.path);
+      return Response.json({ project: updated });
+    }
+    if (action === "renameFile") {
+      if (typeof body.path !== "string" || typeof body.newPath !== "string") throw new Error("Informe o caminho atual e o novo caminho.");
+      const updated = await renameProjectFile(sandbox, project.id, body.path, body.newPath);
       return Response.json({ project: updated });
     }
     if (action === "command") {

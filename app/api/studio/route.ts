@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest } from "next/server";\nimport { randomUUID } from "node:crypto";
 import { auth } from "@/auth";
 import {
   createSourceArtifact,
@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
       project.updatedAt = Date.now();
       await updateStudioProject(sandbox, project);
       const result = await runProjectCommand(sandbox, project.id, project.kind === "python" ? "python-check" : "build");
-      const buildId = crypto.randomUUID();
+      const buildId = randomUUID();
       let artifactPath: string | undefined;
       let artifactSize: number | undefined;
       if (result.exitCode === 0) {

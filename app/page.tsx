@@ -60,7 +60,7 @@ const starterIdeas = [
   { emoji: "📄", label: "Resuma um texto" },
 ];
 
-type FaruvoSettings = {
+type FaruvoPersonality = { id: string; name: string; instructions: string };\ntype FaruvoSettings = {
   tone: "natural" | "formal" | "casual" | "technical";
   emojiFrequency: "none" | "balanced" | "frequent";
   instructions: string;
@@ -69,7 +69,7 @@ type FaruvoSettings = {
 };
 type SavedAccount = { email: string; name: string; image?: string };
 type SavedConversation = { id: string; title: string; messages: ChatMessage[]; archived: boolean; updatedAt: number; mode: "chat" | "code"; customTitle?: boolean };
-const DEFAULT_SETTINGS: FaruvoSettings = { tone: "natural", emojiFrequency: "balanced", instructions: "", detail: "balanced", displayName: "" };
+const DEFAULT_SETTINGS: FaruvoSettings = { tone: "natural", emojiFrequency: "balanced", instructions: "", detail: "balanced", displayName: "", personalities: [], activePersonalityId: "" };
 const accountKey = (email: string, suffix: string) => `faruvo:${suffix}:v1:${encodeURIComponent(email.toLowerCase())}`;
 
 function createMessage(role: ChatMessage["role"], content: string, sourcePrompt?: string, attachments?: ChatMessage["attachments"]): ChatMessage {
@@ -119,7 +119,7 @@ export default function Home() {
   const [controller, setController] = useState<AbortController | null>(null);
   const [settings, setSettings] = useState<FaruvoSettings>(DEFAULT_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsSearch, setSettingsSearch] = useState("");
+  const [settingsSearch, setSettingsSearch] = useState("");\n  const [editingPersonalityId, setEditingPersonalityId] = useState<string | null>(null);\n  const [personalityName, setPersonalityName] = useState("");\n  const [personalityInstructions, setPersonalityInstructions] = useState("");\n  const personalityFileRef = useRef<HTMLInputElement>(null);\n  const [personalityNotice, setPersonalityNotice] = useState("");
   const [settingsTab, setSettingsTab] = useState<"personalization" | "security" | "account" | "privacy" | "archived">("personalization");
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -154,7 +154,7 @@ export default function Home() {
     try {
       const rawSettings = localStorage.getItem(accountKey(accountEmail, "settings"));
       const parsedSettings = rawSettings ? JSON.parse(rawSettings) as Partial<FaruvoSettings> : {};
-      setSettings({ ...DEFAULT_SETTINGS, ...parsedSettings, instructions: typeof parsedSettings.instructions === "string" ? parsedSettings.instructions.slice(0, 200) : "" });
+      setSettings({ ...DEFAULT_SETTINGS, ...parsedSettings, instructions: typeof parsedSettings.instructions === "string" ? parsedSettings.instructions.slice(0, 200) : "", personalities: Array.isArray(parsedSettings.personalities) ? parsedSettings.personalities.filter((item): item is FaruvoPersonality => !!item && typeof item.id === "string" && typeof item.name === "string" && typeof item.instructions === "string").slice(0, 2).map((item) => ({ ...item, name: item.name.slice(0, 40), instructions: item.instructions.slice(0, 12000) })) : [], activePersonalityId: typeof parsedSettings.activePersonalityId === "string" ? parsedSettings.activePersonalityId : "" });
       setPinnedChat(localStorage.getItem(accountKey(accountEmail, "pinned-chat")) === "true");
       const rawChats = localStorage.getItem(accountKey(accountEmail, "chats"));
       const parsedChats = rawChats ? JSON.parse(rawChats) : [];
@@ -711,7 +711,40 @@ export default function Home() {
                   <textarea value={settings.instructions} maxLength={200} onChange={(event) => setSettings((current) => ({ ...current, instructions: event.target.value.slice(0, 200) }))} placeholder="Ex.: Prefiro respostas em português e exemplos práticos." rows={3} />
                   <small className="settings-counter">{settings.instructions.length}/200 caracteres</small>
                 </label>
-                <p className="settings-note">As instruções personalizam o estilo e o contexto. Elas não substituem as regras de segurança do Faruvo.</p>
+                <p className="settings-note">As instruções personalizam o estilo e o contexto. Elas não substituem as regras de segurança do Faruvo.</p>\n                <div className="settings-section personality-section">
+                  <div className="settings-section-title"><UserRound size={16} /><div><strong>Personalidades</strong><small>Crie até duas formas diferentes de o Faruvo agir e responder.</small></div></div>
+                  <div className="personality-list">
+                    {settings.personalities.map((personality) => <div className={"personality-item" + (settings.activePersonalityId === personality.id ? " selected" : "")} key={personality.id}>
+                      <label><input type="radio" name="active-personality" checked={settings.activePersonalityId === personality.id} onChange={() => setSettings((current) => ({ ...current, activePersonalityId: personality.id }))} /><span><strong>{personality.name}</strong><small>{personality.instructions.slice(0, 100) || "Sem instruções"}</small></span></label>
+                      <div className="personality-actions">
+                        <button type="button" className="icon-button" title="Editar personalidade" onClick={() => { setEditingPersonalityId(personality.id); setPersonalityName(personality.name); setPersonalityInstructions(personality.instructions); }}><Pencil size={15}/></button>
+                        <button type="button" className="icon-button" title="Exportar personalidade" onClick={() => { const blob = new Blob([JSON.stringify({ format: "faruvo-personality", version: 1, name: personality.name, instructions: personality.instructions }, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = personality.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".faruvo.json"; a.click(); URL.revokeObjectURL(url); }}><Download size={15}/></button>
+                        <button type="button" className="icon-button" title="Excluir personalidade" onClick={() => setSettings((current) => ({ ...current, personalities: current.personalities.filter((item) => item.id !== personality.id), activePersonalityId: current.activePersonalityId === personality.id ? "" : current.activePersonalityId }))}><Trash2 size={15}/></button>
+                      </div>
+                    </div>)}
+                  </div>
+                  {settings.personalities.length < 2 && <button type="button" className="personality-add" onClick={() => { setEditingPersonalityId("new"); setPersonalityName(""); setPersonalityInstructions(""); }}><Plus size={15}/> Criar personalidade</button>}
+                  <button type="button" className="personality-import" onClick={() => personalityFileRef.current?.click()}><Download size={15}/> Importar de arquivo (.json, .txt ou .md)</button>
+                  <input ref={personalityFileRef} hidden type="file" accept=".json,.txt,.md,application/json,text/plain,text/markdown" onChange={async (event) => {
+                    const file = event.target.files?.[0]; event.target.value = ""; if (!file) return;
+                    try {
+                      const text = await file.text(); let name = file.name.replace(/\.[^.]+$/, "").slice(0, 40); let instructions = text;
+                      if (file.name.toLowerCase().endsWith(".json")) { const data = JSON.parse(text) as { name?: unknown; instructions?: unknown; content?: unknown; format?: unknown }; if (data.format && data.format !== "faruvo-personality") throw new Error("Esse arquivo não é uma personalidade Faruvo."); name = typeof data.name === "string" ? data.name.slice(0, 40) : name; instructions = typeof data.instructions === "string" ? data.instructions : typeof data.content === "string" ? data.content : ""; }
+                      if (!instructions.trim()) throw new Error("O arquivo não contém instruções.");
+                      setSettings((current) => { const existing = current.personalities.find((item) => item.name.toLowerCase() === name.toLowerCase()); if (!existing && current.personalities.length >= 2) { setPersonalityNotice("Você já atingiu o limite de duas personalidades. Exclua uma para importar."); return current; } const item = { id: existing?.id || crypto.randomUUID(), name, instructions: instructions.slice(0, 12000) }; return { ...current, personalities: existing ? current.personalities.map((p) => p.id === existing.id ? item : p) : [...current.personalities, item], activePersonalityId: item.id }; });
+                      setPersonalityNotice("Personalidade importada e ativada.");
+                    } catch (error) { setPersonalityNotice(error instanceof Error ? error.message : "Não foi possível importar o arquivo."); }
+                  }}/>
+                  {personalityNotice && <small className="settings-note">{personalityNotice}</small>}
+                  {editingPersonalityId && <div className="personality-editor">
+                    <label className="settings-field"><span>Nome</span><input value={personalityName} maxLength={40} onChange={(event) => setPersonalityName(event.target.value)} placeholder="Ex.: Mentor de programação"/></label>
+                    <label className="settings-field"><span>Instruções da personalidade</span><textarea value={personalityInstructions} onChange={(event) => setPersonalityInstructions(event.target.value)} rows={7} maxLength={12000} placeholder="Descreva o jeito de falar, comportamento, nível de detalhe, preferências e como deve ajudar..."/></label>
+                    <small className="settings-counter">{personalityInstructions.length}/12000 caracteres</small>
+                    <div className="personality-editor-actions"><button type="button" onClick={() => setEditingPersonalityId(null)}>Cancelar</button><button type="button" disabled={!personalityName.trim() || !personalityInstructions.trim()} onClick={() => { const item = { id: editingPersonalityId === "new" ? crypto.randomUUID() : editingPersonalityId, name: personalityName.trim(), instructions: personalityInstructions.trim() }; setSettings((current) => ({ ...current, personalities: editingPersonalityId === "new" ? [...current.personalities, item].slice(0, 2) : current.personalities.map((p) => p.id === item.id ? item : p), activePersonalityId: item.id })); setEditingPersonalityId(null); }}>Salvar personalidade</button></div>
+                  </div>}
+                  <p className="settings-note">Somente uma personalidade fica ativa por vez. As instruções são enviadas junto às preferências do chat e não substituem as regras de segurança.</p>
+                </div>
+
 </div></div>}
                 {settingsTab === "security" && <div className="settings-tab-panel"><div className="settings-section">
                 <div className="settings-section-title"><ShieldCheck size={16} /><div><strong>Segurança</strong><small>Gerencie a proteção e o acesso à sua conta.</small></div></div>

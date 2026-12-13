@@ -423,7 +423,19 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Corpo da solicitação inválido." }, { status: 400 });
   }
 
-  const selectedModel = typeof body.selectedModel === "string" && body.selectedModel !== "auto" ? body.selectedModel : null;\n  const provider = selectedModel ? "apinex" : "openrouter";\n  const token = provider === "apinex" ? process.env.APINEX_API_KEY : process.env.OPEN_ROUTER_TOKEN;\n  if (!token) return Response.json({ error: provider === "apinex" ? "O secret APINEX_API_KEY não está configurado no ambiente do servidor." : "O secret OPEN_ROUTER_TOKEN não está configurado no ambiente do servidor." }, { status: 503 });\n  if (selectedModel) {\n    try { if (!(await isValidApinexModel(selectedModel))) return Response.json({ error: "O modelo selecionado não está disponível no catálogo APInex." }, { status: 400 }); }\n    catch (error) { return Response.json({ error: error instanceof Error ? error.message : "Não foi possível validar o modelo APInex." }, { status: 502 }); }\n  }\n\n  if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > MAX_MESSAGES) {
+  const selectedModel = typeof body.selectedModel === "string" && body.selectedModel !== "auto" ? body.selectedModel : null;
+  const provider = selectedModel ? "apinex" : "openrouter";
+  const token = provider === "apinex" ? process.env.APINEX_API_KEY : process.env.OPEN_ROUTER_TOKEN;
+  if (!token) return Response.json({ error: provider === "apinex" ? "O secret APINEX_API_KEY não está configurado no ambiente do servidor." : "O secret OPEN_ROUTER_TOKEN não está configurado no ambiente do servidor." }, { status: 503 });
+  if (selectedModel) {
+    try {
+      if (!(await isValidApinexModel(selectedModel))) return Response.json({ error: "O modelo selecionado não está disponível no catálogo APInex." }, { status: 400 });
+    } catch (error) {
+      return Response.json({ error: error instanceof Error ? error.message : "Não foi possível validar o modelo APInex." }, { status: 502 });
+    }
+  }
+
+  if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > MAX_MESSAGES) {
     return Response.json({ error: "A conversa precisa conter entre 1 e 40 mensagens." }, { status: 400 });
   }
 

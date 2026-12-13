@@ -59,3 +59,8 @@ Um build só é marcado como concluído quando o comando retorna exit code zero.
 ### Persistência e banco de dados
 
 Nesta primeira etapa, os metadados e arquivos do Studio ficam no armazenamento persistente do Vercel Sandbox. A integração relacional com o Supabase existente (projeto `rqqebqmscfkvnlrtidso`) ainda não foi ativada: o projeto não possui URL/chave de servidor Supabase nas variáveis da Vercel e a conexão de gerenciamento do banco apresentou timeout durante a inspeção. Não exponha uma chave `service_role`/secret no navegador; a integração precisa ser feita no servidor com credenciais secretas e políticas adequadas.
+
+
+## APInex model provider
+
+Configure the Vercel environment variable **`APINEX_API_KEY`** (server-side only; do not use the `NEXT_PUBLIC_` prefix). Faruvo reads the authenticated catalog from `GET https://api.apinex.bond/v1/models` and routes selected models to `POST https://api.apinex.bond/v1/chat/completions`. The model dropdown uses the live catalog, so new models appear without hardcoding their IDs. OpenRouter remains available as the automatic fallback option.

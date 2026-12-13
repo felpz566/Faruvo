@@ -11,6 +11,7 @@ import {
   readWorkspaceIndex,
   renameProjectFile,
   runProjectCommand,
+  runPythonScript,
   safeProjectPath,
   startProjectPreview,
   updateStudioProject,
@@ -123,7 +124,7 @@ export async function POST(request: NextRequest) {
     }
     if (action === "command") {
       const command = body.command;
-      if (command !== "install" && command !== "test" && command !== "build" && command !== "python-check") {
+      if (command !== "install" && command !== "test" && command !== "build" && command !== "python-check" && command !== "python-install" && command !== "python-test") {
         throw new Error("Comando não permitido.");
       }
       const result = await runProjectCommand(sandbox, project.id, command);

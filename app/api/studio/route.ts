@@ -155,7 +155,7 @@ export async function POST(request: NextRequest) {
       project.updatedAt = Date.now();
       project.builds = [{
         id: buildId,
-        status: result.exitCode === 0 ? "success" : "failed",
+        status: result.exitCode === 0 ? "success" as const : "failed" as const,
         createdAt: Date.now(),
         log: result.log,
         ...(artifactPath ? { artifactPath } : {}),

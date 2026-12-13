@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Check, ChevronRight, Code2, Download, ExternalLink, File, FilePlus2, Folder, FolderPlus, Hammer, LoaderCircle, Play, Save, Terminal, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Code2, Download, ExternalLink, File, FilePlus2, Folder, FolderPlus, Hammer, LoaderCircle, Play, Save, Terminal, Trash2, Pencil, X } from "lucide-react";
 
 type Project = {
   id: string; name: string; kind: "web" | "python" | "android" | "windows" | "library" | "other";
@@ -110,6 +110,28 @@ export function StudioWorkspace({ onClose }: Props) {
     finally { setBusy(""); }
   }
 
+  async function deleteFile() {
+    if (!selected || !filePath || !window.confirm("Excluir " + filePath + "?")) return;
+    setBusy("delete"); setError("");
+    try {
+      await request("/api/studio", { method: "POST", body: JSON.stringify({ action: "deleteFile", projectId: selected.id, path: filePath }) });
+      setFilePath(""); setContent(""); await refreshFiles(selected);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao excluir arquivo."); }
+    finally { setBusy(""); }
+  }
+
+  async function renameFile() {
+    if (!selected || !filePath) return;
+    const nextPath = window.prompt("Novo caminho do arquivo", filePath);
+    if (!nextPath || nextPath === filePath) return;
+    setBusy("rename"); setError("");
+    try {
+      await request("/api/studio", { method: "POST", body: JSON.stringify({ action: "renameFile", projectId: selected.id, path: filePath, newPath: nextPath }) });
+      setFilePath(nextPath); await refreshFiles(selected);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao renomear arquivo."); }
+    finally { setBusy(""); }
+  }
+
   async function addFile() {
     if (!selected) return;
     const path = window.prompt("Caminho do arquivo (ex.: src/app.tsx)");
@@ -164,7 +186,7 @@ export function StudioWorkspace({ onClose }: Props) {
             {!selected ? <div className="studio-empty-state"><FolderPlus size={26} /><strong>Comece um projeto</strong><p>Crie um workspace para editar, testar e visualizar seu código.</p><button type="button" onClick={() => setCreating(true)}>Novo projeto</button></div> : <>
               <div className="studio-project-toolbar"><div><strong>{selected.name}</strong><small>{labels[selected.kind]} · {new Date(selected.updatedAt).toLocaleString("pt-BR")}</small></div><div className="studio-run-actions"><button type="button" onClick={() => void run("install")} disabled={!!busy}>Instalar</button><button type="button" onClick={() => void run("test")} disabled={!!busy}><Play size={13} /> Testar</button><button type="button" onClick={() => void run("build")} disabled={!!busy}><Hammer size={13} /> Build</button><button className="primary" type="button" onClick={() => void run("preview")} disabled={!!busy}><ExternalLink size={13} /> Preview</button></div></div>
               <div className="studio-tabs"><button type="button" className={tab === "editor" ? "active" : ""} onClick={() => setTab("editor")}><Code2 size={14} /> Editor</button><button type="button" className={tab === "console" ? "active" : ""} onClick={() => setTab("console")}><Terminal size={14} /> Console</button><button type="button" className={tab === "preview" ? "active" : ""} onClick={() => setTab("preview")}><ArrowUpRight size={14} /> Preview</button></div>
-              {tab === "editor" && <div className="studio-editor-layout"><aside className="studio-files"><div className="studio-side-heading"><span>ARQUIVOS</span><button type="button" onClick={() => void addFile()} aria-label="Novo arquivo"><FilePlus2 size={15} /></button></div><div className="studio-file-list">{files.map((f) => <button key={f} type="button" className={filePath === f ? "active" : ""} onClick={() => setFilePath(f)}><File size={13} /><span>{f}</span></button>)}</div></aside><div className="studio-editor">{filePath ? <><div className="studio-editor-toolbar"><span>{filePath}</span><button type="button" onClick={() => void saveFile()} disabled={busy === "save"}><Save size={13} /> {busy === "save" ? "Salvando..." : "Salvar"}</button></div><textarea spellCheck={false} value={content} onChange={(e) => setContent(e.target.value)} aria-label={"Conteúdo de " + filePath} /></> : <div className="studio-editor-placeholder"><FilePlus2 size={23} /><span>Selecione um arquivo ou crie um novo.</span></div>}</div></div>}
+              {tab === "editor" && <div className="studio-editor-layout"><aside className="studio-files"><div className="studio-side-heading"><span>ARQUIVOS</span><button type="button" onClick={() => void addFile()} aria-label="Novo arquivo"><FilePlus2 size={15} /></button></div><div className="studio-file-list">{files.map((f) => <button key={f} type="button" className={filePath === f ? "active" : ""} onClick={() => setFilePath(f)}><File size={13} /><span>{f}</span></button>)}</div></aside><div className="studio-editor">{filePath ? <><div className="studio-editor-toolbar"><span>{filePath}</span><div className="studio-file-toolbar-actions"><button type="button" onClick={() => void renameFile()} disabled={!!busy} aria-label="Renomear arquivo"><Pencil size={13} /></button><button type="button" onClick={() => void deleteFile()} disabled={!!busy} aria-label="Excluir arquivo"><Trash2 size={13} /></button><button type="button" onClick={() => void saveFile()} disabled={busy === "save"}><Save size={13} /> {busy === "save" ? "Salvando..." : "Salvar"}</button></div></div><textarea spellCheck={false} value={content} onChange={(e) => setContent(e.target.value)} aria-label={"Conteúdo de " + filePath} /></> : <div className="studio-editor-placeholder"><FilePlus2 size={23} /><span>Selecione um arquivo ou crie um novo.</span></div>}</div></div>}
               {tab === "console" && <div className="studio-console"><div className="studio-console-toolbar"><span><Terminal size={14} /> Saída do processo</span><button type="button" onClick={() => setLogs("")}>Limpar</button></div><pre>{logs}</pre></div>}
               {tab === "preview" && <div className="studio-preview">{preview ? <><div className="studio-preview-toolbar"><span>{preview}</span><a href={preview} target="_blank" rel="noreferrer"><ArrowUpRight size={14} /> Abrir em nova aba</a></div><iframe src={preview} title={"Preview de " + selected.name} sandbox="allow-scripts allow-forms allow-same-origin allow-popups" /></> : <div className="studio-editor-placeholder"><ExternalLink size={23} /><span>Inicie o preview de um projeto web.</span></div>}</div>}
               <footer className="studio-footer"><span>{files.length} arquivos</span>{latest && <span className={latest.status === "success" ? "ok" : "bad"}>{latest.status === "success" ? <Check size={12} /> : <X size={12} />} Build {latest.status === "success" ? "concluído" : "falhou"}</span>}{latest?.artifactPath && <a href={"/api/studio?action=download&projectId=" + selected.id + "&path=" + encodeURIComponent(latest.artifactPath)}><Download size={13} /> Baixar ZIP</a>}</footer>

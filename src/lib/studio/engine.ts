@@ -156,7 +156,7 @@ export async function listProjectFiles(sandbox: Sandbox, projectId: string) {
     cwd: root,
   });
   if (result.exitCode !== 0) throw new Error((await result.stderr()).slice(0, 2000) || "Não foi possível listar os arquivos.");
-  return (await result.stdout()).split(/\\r?\\n/).filter(Boolean).slice(0, 1000);
+  return (await result.stdout()).split(/\r?\n/).filter(Boolean).slice(0, 1000);
 }
 
 export async function runProjectCommand(sandbox: Sandbox, projectId: string, action: "install" | "test" | "build" | "python-check") {
@@ -173,7 +173,7 @@ export async function runProjectCommand(sandbox: Sandbox, projectId: string, act
     args: selected.args,
     cwd,
   });
-  const log = ((await result.stdout()) + "\\n" + (await result.stderr())).trim().slice(-24_000);
+  const log = ((await result.stdout()) + "\n" + (await result.stderr())).trim().slice(-24_000);
   return { exitCode: result.exitCode, log };
 }
 
@@ -214,7 +214,7 @@ export async function createSourceArtifact(sandbox: Sandbox, projectId: string) 
     "        for name in files:",
     "            full = os.path.join(current, name)",
     "            archive.write(full, os.path.relpath(full, root))",
-  ].join("\\n");
+  ].join("\n");
   const result = await sandbox.runCommand({ cmd: "python3", args: ["-c", script], cwd: root });
   if (result.exitCode !== 0) throw new Error((await result.stderr()).slice(0, 2000) || "Não foi possível gerar o ZIP.");
   const file = await sandbox.readFileToBuffer({ path: zipPath });

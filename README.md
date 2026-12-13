@@ -40,3 +40,22 @@ As atividades representam etapas reais da execução do backend. O raciocínio i
 
 - `OPEN_ROUTER_TOKEN` — obrigatória; chave API da OpenRouter.
 - `NEXT_PUBLIC_APP_URL` — opcional; URL pública enviada no cabeçalho de identificação da OpenRouter.
+
+
+## Faruvo Studio
+
+O Faruvo Studio é integrado ao modo Faruvo Code e usa Vercel Sandbox para executar projetos em microVMs Firecracker isoladas. O SDK usado é `@vercel/sandbox`; em produção, a autenticação do Sandbox utiliza o OIDC do próprio deployment Vercel. Em desenvolvimento local, vincule o repositório com a Vercel e execute `vercel env pull` para obter um token OIDC temporário.
+
+O workspace mantém um índice persistente por conta e diretórios separados por projeto dentro do Sandbox. O acesso às rotas exige uma sessão Google válida. Caminhos de arquivos são validados e comandos são expostos por uma lista fechada; não há execução de shell arbitrário pela API.
+
+### Suporte inicial
+
+- **Web/Node.js:** npm install, testes, build e preview na porta 3000.
+- **Python:** verificação de sintaxe/compilação de bytecode e pacote ZIP do código-fonte.
+- **Android/Windows:** o projeto pode ser estruturado, mas APK/EXE ainda não são compilados. Android SDK, Gradle, .NET e toolchains nativas precisam de imagens e configuração próprias.
+
+Um build só é marcado como concluído quando o comando retorna exit code zero. O ZIP disponibilizado nesta fase contém o código-fonte, não um binário de produção.
+
+### Persistência e banco de dados
+
+Nesta primeira etapa, os metadados e arquivos do Studio ficam no armazenamento persistente do Vercel Sandbox. A integração relacional com o Supabase existente (projeto `rqqebqmscfkvnlrtidso`) ainda não foi ativada: o projeto não possui URL/chave de servidor Supabase nas variáveis da Vercel e a conexão de gerenciamento do banco apresentou timeout durante a inspeção. Não exponha uma chave `service_role`/secret no navegador; a integração precisa ser feita no servidor com credenciais secretas e políticas adequadas.

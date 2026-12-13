@@ -2418,7 +2418,7 @@ button:disabled{cursor:not-allowed;opacity:.55}
 
 
 .studio-agent-bar{display:flex;align-items:flex-end;gap:9px;padding:10px 14px;border-bottom:1px solid #29372e;background:#101812}
-.studio-agent-bar textarea{flex:1;min-height:42px;max-height:110px;resize:vertical;padding:10px 11px;border:1px solid #35473a;border-radius:7px;outline:0;background:#0b120d;color:#e0e9e2;font:11px/1.55 inherit}
+.studio-agent-bar textarea{flex:1;min-height:42px;max-height:110px;resize:vertical;padding:10px 11px;border:1px solid #35473a;border-radius:7px;outline:0;background:#0b120d;color:#e0e9e2;font-size:11px;line-height:1.55}
 .studio-agent-bar textarea:focus{border-color:#78947d}
 .studio-agent-bar button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:105px;height:40px;padding:0 12px;border:1px solid #607e65;border-radius:7px;background:#c6dcc9;color:#17251a;font-size:11px;font-weight:600}
 .studio-agent-bar button:disabled{opacity:.5}

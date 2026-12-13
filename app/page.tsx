@@ -123,7 +123,11 @@ export default function Home() {
   const [settings, setSettings] = useState<FaruvoSettings>(DEFAULT_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSearch, setSettingsSearch] = useState("");
-  const [editingPersonalityId, setEditingPersonalityId] = useState<string | null>(null);\n  const [personalityName, setPersonalityName] = useState("");\n  const [personalityInstructions, setPersonalityInstructions] = useState("");\n  const personalityFileRef = useRef<HTMLInputElement>(null);\n  const [personalityNotice, setPersonalityNotice] = useState("");
+  const [editingPersonalityId, setEditingPersonalityId] = useState<string | null>(null);
+  const [personalityName, setPersonalityName] = useState("");
+  const [personalityInstructions, setPersonalityInstructions] = useState("");
+  const personalityFileRef = useRef<HTMLInputElement>(null);
+  const [personalityNotice, setPersonalityNotice] = useState("");
   const [settingsTab, setSettingsTab] = useState<"personalization" | "security" | "account" | "privacy" | "archived">("personalization");
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);

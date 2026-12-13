@@ -54,6 +54,8 @@ export async function getWorkspace(email: string) {
   return Sandbox.getOrCreate({
     name: userWorkspaceName(email),
     persistent: true,
+    snapshotExpiration: 0,
+    keepLastSnapshots: { count: 1 },
     resume: true,
     timeout: COMMAND_TIMEOUT,
     resources: { vcpus: 1 },

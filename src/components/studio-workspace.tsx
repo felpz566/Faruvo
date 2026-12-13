@@ -79,7 +79,7 @@ export function StudioWorkspace({ onClose }: Props) {
     setBusy("agent"); setError(""); setTab("console"); setLogs("O Faruvo está planejando e construindo o projeto...");
     try {
       const data = await request<{ answer: string; project: Project | null; previewUrl: string | null; artifact: { name: string; path: string; size: number } | null; buildStatus: string | null }>("/api/studio/agent", { method: "POST", body: JSON.stringify({ prompt: agentPrompt, ...(selected ? { projectId: selected.id } : {}) }) });
-      setLogs(data.answer + (data.previewUrl ? "\\n\\nPreview: " + data.previewUrl : "") + (data.artifact ? "\\n\\nArtefato: " + data.artifact.name + " · " + (data.artifact.size / 1024).toFixed(1) + " KB" : ""));
+      setLogs(data.answer + (data.previewUrl ? "\n\nPreview: " + data.previewUrl : "") + (data.artifact ? "\n\nArtefato: " + data.artifact.name + " · " + (data.artifact.size / 1024).toFixed(1) + " KB" : ""));
       if (data.project) { setSelected(data.project); setProjects((old) => [data.project!, ...old.filter((p) => p.id !== data.project!.id)]); }
       if (data.previewUrl) { setPreview(data.previewUrl); }
       setAgentPrompt("");

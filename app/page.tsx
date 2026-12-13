@@ -46,6 +46,7 @@ import { ClarificationFormCard } from "@/components/clarification-form-card";
 import { MarkdownContent } from "@/components/markdown-content";
 import { CodeResult, collectGeneratedFiles } from "@/components/code-result";
 import { GeneratedFilesPanel } from "@/components/generated-files-panel";
+import { StudioWorkspace } from "@/components/studio-workspace";
 import type { ActivityEvent } from "@/types/activity";
 import type { ChatMessage, ChatStreamEvent, ClarificationForm } from "@/types/chat";
 
@@ -99,6 +100,7 @@ export default function Home() {
   const [pendingForm, setPendingForm] = useState<ClarificationForm | null>(null);
 
   const [filesPanelOpen, setFilesPanelOpen] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
   const [pendingAttachments, setPendingAttachments] = useState<NonNullable<ChatMessage["attachments"]>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [searchMode, setSearchMode] = useState<"auto" | "off" | "search" | "deep">("auto");
@@ -753,6 +755,7 @@ export default function Home() {
         <header className="topbar">
           <button className="icon-button menu-toggle" aria-label="Abrir menu" onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setSidebarOpen(true); else setSidebarCollapsed((value) => !value); }}><Menu size={20} /></button>
           <button className="model-button">{mode === "code" ? "Faruvo Code" : "Faruvo"} <ChevronDown size={15} /></button>
+          {mode === "code" && <button className="files-tab-button studio-open-button" type="button" onClick={() => setStudioOpen(true)}><Code2 size={15} /> Studio</button>}
           {collectGeneratedFiles(messages).length > 0 && <button className="files-tab-button" type="button" onClick={() => setFilesPanelOpen(true)}><FileText size={15} /> Arquivos <span>{collectGeneratedFiles(messages).length}</span></button>}
         </header>
 
@@ -858,6 +861,7 @@ export default function Home() {
           </div>
         </div>
         {filesPanelOpen && <GeneratedFilesPanel messages={messages} onClose={() => setFilesPanelOpen(false)} />}
+        {studioOpen && <StudioWorkspace onClose={() => setStudioOpen(false)} />}
       </section>
     </main>
   );

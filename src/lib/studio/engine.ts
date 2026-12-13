@@ -221,3 +221,28 @@ export async function createSourceArtifact(sandbox: Sandbox, projectId: string) 
   if (!file) throw new Error("O arquivo ZIP não foi encontrado após a criação.");
   return { path: zipPath, size: file.byteLength };
 }
+
+export async function deleteProjectFile(sandbox: Sandbox, projectId: string, relativePath: string) {
+  const absolute = safeProjectPath(projectId, relativePath);
+  const result = await sandbox.runCommand("rm", ["-f", "--", absolute]);
+  if (result.exitCode !== 0) throw new Error((await result.stderr()).slice(0, 1000) || "Não foi possível excluir o arquivo.");
+  const { project } = await findStudioProject(sandbox, projectId);
+  project.files = project.files.filter((file) => file !== relativePath);
+  project.updatedAt = Date.now();
+  await updateStudioProject(sandbox, project);
+  return project;
+}
+
+export async function renameProjectFile(sandbox: Sandbox, projectId: string, oldPath: string, newPath: string) {
+  const source = safeProjectPath(projectId, oldPath);
+  const destination = safeProjectPath(projectId, newPath);
+  if (source === destination) throw new Error("O nome do arquivo não mudou.");
+  await sandbox.mkDir(path.posix.dirname(destination));
+  const result = await sandbox.runCommand("mv", ["-T", "--", source, destination]);
+  if (result.exitCode !== 0) throw new Error((await result.stderr()).slice(0, 1000) || "Não foi possível renomear o arquivo.");
+  const { project } = await findStudioProject(sandbox, projectId);
+  project.files = [...new Set(project.files.map((file) => file === oldPath ? newPath : file))].sort();
+  project.updatedAt = Date.now();
+  await updateStudioProject(sandbox, project);
+  return project;
+}

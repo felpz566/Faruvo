@@ -580,6 +580,7 @@ export default function Home() {
         <nav className="main-nav" aria-label="Navegação principal">
           <button className={"nav-link" + (mode === "chat" ? " active" : "")} type="button" onClick={() => { setMode("chat"); startNewChat(); }}><MessageSquare size={17} /> Chat</button>
           <button className={"nav-link" + (mode === "code" ? " active" : "")} type="button" onClick={() => { setMode("code"); startNewChat(); }}><Code2 size={17} /> Code</button>
+          <a className="nav-link" href="/studio"><Code2 size={17} /> Game Studio</a>
           <a className="nav-link" href="#"><FileText size={17} /> Arquivos</a>
           <a className="nav-link" href="/plans"><CreditCard size={17} /> Planos</a>
           <a className="nav-link" href="/training"><GraduationCap size={17} /> AI Training</a>

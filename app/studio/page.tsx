@@ -23,13 +23,13 @@ const jsonRpc = async (url: string, token: string, method: string, params: unkno
     headers: {
       "Content-Type": "application/json",
       "Accept": "application/json, text/event-stream",
-      ...(token ? { Authorization: \`Bearer \${token}\` } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(sessionId ? { "Mcp-Session-Id": sessionId } : {}),
       "MCP-Protocol-Version": "2025-03-26",
     },
     body: JSON.stringify({ jsonrpc: "2.0", ...(notification ? {} : { id: crypto.randomUUID() }), method, params }),
   });
-  if (!response.ok) throw new Error(\`MCP respondeu HTTP \${response.status}. Verifique a URL, autenticação e CORS.\`);
+  if (!response.ok) throw new Error(`MCP respondeu HTTP ${response.status}. Verifique a URL, autenticação e CORS.`);
   const nextSession = response.headers.get("Mcp-Session-Id") || sessionId;
   const type = response.headers.get("content-type") || "";
   const raw = await response.text();
@@ -63,7 +63,7 @@ export default function FaruvoStudioPage() {
     type: "function",
     function: {
       name: tool.name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64),
-      description: \`Ferramenta MCP \${tool.name}. \${tool.description || ""}\`,
+      description: `Ferramenta MCP ${tool.name}. ${tool.description || ""}`,
       parameters: tool.inputSchema || { type: "object", properties: {} },
     },
   })), [tools]);
@@ -125,7 +125,7 @@ export default function FaruvoStudioPage() {
         for (const call of message.tool_calls) {
           const original = tools.find((t) => t.name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) === call.function.name);
           if (!original) throw new Error("O modelo tentou chamar uma ferramenta desconhecida.");
-          setActivity(\`Executando \${original.name}…\`);
+          setActivity(`Executando ${original.name}…`);
           let args: unknown;
           try { args = JSON.parse(call.function.arguments || "{}"); } catch { throw new Error("Argumentos inválidos gerados para uma ferramenta."); }
           const result = await invokeTool(original.name, args);
@@ -153,7 +153,7 @@ export default function FaruvoStudioPage() {
         <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-violet-400/25 to-indigo-500/10 text-violet-200 ring-1 ring-violet-300/15"><Code2 size={17}/></div>
         <div className="ml-3 leading-tight"><div className="text-[14px] font-semibold tracking-[-0.02em]">Faruvo <span className="text-white/45">Studio</span></div><div className="mt-1 text-[10px] tracking-wide text-white/35">ROBLOX DEVELOPMENT WORKSPACE</div></div>
         <div className="ml-auto flex items-center gap-3">
-          <div className="hidden items-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.025] px-3 py-1.5 sm:flex"><span className={\`h-1.5 w-1.5 rounded-full \${connected ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-white/25"}\`}/><span className="text-[11px] text-white/55">{connected ? "Rustudio online" : "Sem conexão"}</span></div>
+          <div className="hidden items-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.025] px-3 py-1.5 sm:flex"><span className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-white/25"}`}/><span className="text-[11px] text-white/55">{connected ? "Rustudio online" : "Sem conexão"}</span></div>
           <button onClick={() => setShowSettings((v) => !v)} className="flex h-9 w-9 items-center justify-center rounded-xl text-white/45 transition hover:bg-white/[0.07] hover:text-white" aria-label="Configurações"><Settings2 size={17}/></button>
           <button className="hidden h-9 items-center gap-2 rounded-xl border border-white/10 px-3 text-[11px] text-white/55 transition hover:bg-white/[0.05] md:flex"><MoreHorizontal size={15}/> Menu</button>
         </div>
@@ -202,9 +202,9 @@ export default function FaruvoStudioPage() {
               </div>
             ) : (
               <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-6 px-5 py-8">
-                {messages.map((message, index) => <div key={index} className={\`flex gap-3 \${message.role === "user" ? "flex-row-reverse" : ""}\`}>
-                  <div className={\`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg \${message.role === "assistant" ? "bg-violet-300/10 text-violet-200" : "bg-white/10 text-white/65"}\`}>{message.role === "assistant" ? <Sparkles size={14}/> : <MessageSquare size={13}/>}</div>
-                  <div className={\`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3.5 text-[13px] leading-6 \${message.role === "user" ? "bg-[#292432] text-white/90" : "border border-white/[0.06] bg-white/[0.035] text-white/75"}\`}>{message.content}</div>
+                {messages.map((message, index) => <div key={index} className={`flex gap-3 ${message.role === "user" ? "flex-row-reverse" : ""}`}>
+                  <div className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${message.role === "assistant" ? "bg-violet-300/10 text-violet-200" : "bg-white/10 text-white/65"}`}>{message.role === "assistant" ? <Sparkles size={14}/> : <MessageSquare size={13}/>}</div>
+                  <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3.5 text-[13px] leading-6 ${message.role === "user" ? "bg-[#292432] text-white/90" : "border border-white/[0.06] bg-white/[0.035] text-white/75"}`}>{message.content}</div>
                 </div>)}
                 {busy && <div className="flex items-center gap-3 text-[11px] text-white/40"><div className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-300/10 text-violet-200"><Sparkles size={14}/></div><LoaderCircle size={13} className="animate-spin"/>{activity}</div>}
                 <div aria-live="polite"/>
@@ -226,9 +226,9 @@ export default function FaruvoStudioPage() {
         <aside className="hidden min-h-0 flex-col border-l border-white/[0.07] bg-[#0e0f13] xl:flex">
           <div className="flex h-12 shrink-0 items-center border-b border-white/[0.06] px-4"><span className="text-[11px] font-semibold text-white/70">Painel do projeto</span><button onClick={() => setShowSettings((v) => !v)} className="ml-auto rounded-md p-1.5 text-white/35 hover:bg-white/5 hover:text-white"><Settings2 size={14}/></button></div>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            <div className="mb-3 flex items-center justify-between"><span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/30">Conexão MCP</span><span className={\`rounded-md px-2 py-1 text-[9px] \${connected ? "bg-emerald-300/10 text-emerald-200/80" : "bg-white/[0.05] text-white/35"}\`}>{connected ? "CONECTADO" : "OFFLINE"}</span></div>
+            <div className="mb-3 flex items-center justify-between"><span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/30">Conexão MCP</span><span className={`rounded-md px-2 py-1 text-[9px] ${connected ? "bg-emerald-300/10 text-emerald-200/80" : "bg-white/[0.05] text-white/35"}`}>{connected ? "CONECTADO" : "OFFLINE"}</span></div>
             <div className="rounded-xl border border-white/[0.08] bg-white/[0.025] p-3.5">
-              <div className="flex items-center gap-2.5"><div className={\`flex h-9 w-9 items-center justify-center rounded-xl \${connected ? "bg-emerald-300/10 text-emerald-200" : "bg-white/[0.06] text-white/45"}\`}>{connected ? <CheckCircle2 size={17}/> : <Plug size={17}/>}</div><div className="min-w-0"><div className="text-[12px] font-medium text-white/80">Rustudio Web</div><div className="mt-0.5 truncate text-[10px] text-white/35">{connected ? "Sessão MCP ativa" : "Servidor não conectado"}</div></div></div>
+              <div className="flex items-center gap-2.5"><div className={`flex h-9 w-9 items-center justify-center rounded-xl ${connected ? "bg-emerald-300/10 text-emerald-200" : "bg-white/[0.06] text-white/45"}`}>{connected ? <CheckCircle2 size={17}/> : <Plug size={17}/>}</div><div className="min-w-0"><div className="text-[12px] font-medium text-white/80">Rustudio Web</div><div className="mt-0.5 truncate text-[10px] text-white/35">{connected ? "Sessão MCP ativa" : "Servidor não conectado"}</div></div></div>
               <div className="mt-3 rounded-lg bg-black/20 px-2.5 py-2"><div className="text-[9px] uppercase tracking-wider text-white/25">Endpoint</div><div className="mt-1 break-all font-mono text-[10px] leading-4 text-white/45">{url || "Nenhuma URL definida"}</div></div>
               <button onClick={() => setShowSettings((v) => !v)} className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-white/[0.09] py-2 text-[10px] font-medium text-white/65 transition hover:bg-white/[0.05]"><Settings2 size={13}/> Configurar conexão</button>
               {connected ? <button onClick={disconnect} className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg py-2 text-[10px] text-white/35 transition hover:bg-red-300/[0.06] hover:text-red-200"><Unplug size={13}/> Desconectar</button> : null}
@@ -237,7 +237,7 @@ export default function FaruvoStudioPage() {
             <div className="mb-3 mt-7 flex items-center justify-between"><span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/30">Ferramentas MCP</span><span className="text-[10px] tabular-nums text-white/35">{tools.length}</span></div>
             {tools.length ? <div className="space-y-1.5">{tools.map((tool) => <div key={tool.name} className="rounded-lg border border-white/[0.05] bg-white/[0.02] px-2.5 py-2"><div className="flex items-center gap-2"><Wrench size={11} className="shrink-0 text-violet-200/60"/><span className="min-w-0 break-all font-mono text-[10px] text-white/65">{tool.name}</span></div>{tool.description && <p className="mt-1.5 line-clamp-2 pl-5 text-[9px] leading-relaxed text-white/30">{tool.description}</p>}</div>)}</div> : <div className="rounded-xl border border-dashed border-white/[0.09] px-3 py-5 text-center"><Wrench size={17} className="mx-auto text-white/20"/><p className="mt-2 text-[10px] text-white/35">As ferramentas aparecerão aqui quando a conexão for estabelecida.</p></div>}
             <div className="mb-3 mt-7 text-[10px] font-semibold uppercase tracking-[0.15em] text-white/30">Atividade</div>
-            <div className="flex items-start gap-2 rounded-lg bg-white/[0.025] p-2.5"><span className={\`mt-1 h-1.5 w-1.5 shrink-0 rounded-full \${busy ? "animate-pulse bg-violet-300" : connected ? "bg-emerald-300/70" : "bg-white/20"}\`}/><div><div className="text-[10px] text-white/60">{activity}</div><div className="mt-1 text-[9px] text-white/25">Status da sessão atual</div></div></div>
+            <div className="flex items-start gap-2 rounded-lg bg-white/[0.025] p-2.5"><span className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${busy ? "animate-pulse bg-violet-300" : connected ? "bg-emerald-300/70" : "bg-white/20"}`}/><div><div className="text-[10px] text-white/60">{activity}</div><div className="mt-1 text-[9px] text-white/25">Status da sessão atual</div></div></div>
           </div>
           <div className="border-t border-white/[0.06] px-4 py-3 text-[9px] leading-relaxed text-white/25"><div className="flex items-center gap-1.5"><ShieldCheck size={11}/> Sua sessão é controlada pelo navegador.</div></div>
         </aside>

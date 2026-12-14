@@ -8,6 +8,7 @@ type McpTool = { name: string; description?: string; inputSchema?: Record<string
 type ChatItem = { role: "user" | "assistant"; content: string };
 
 const jsonRpc = async (url: string, token: string, method: string, params: unknown, sessionId?: string) => {
+  const notification = method.startsWith("notifications/");
   const response = await fetch(url, {
     method: "POST",
     headers: {
@@ -17,7 +18,7 @@ const jsonRpc = async (url: string, token: string, method: string, params: unkno
       ...(sessionId ? { "Mcp-Session-Id": sessionId } : {}),
       "MCP-Protocol-Version": "2025-03-26",
     },
-    body: JSON.stringify({ jsonrpc: "2.0", id: crypto.randomUUID(), method, params }),
+    body: JSON.stringify({ jsonrpc: "2.0", ...(notification ? {} : { id: crypto.randomUUID() }), method, params }),
   });
   if (!response.ok) throw new Error(`MCP respondeu HTTP ${response.status}. Verifique a URL, autenticação e CORS.`);
   const nextSession = response.headers.get("Mcp-Session-Id") || sessionId;

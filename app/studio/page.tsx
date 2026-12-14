@@ -72,7 +72,7 @@ export default function FaruvoStudioPage() {
     setConnecting(true); setError(""); setActivity("Iniciando sessão MCP…");
     try {
       const cleanUrl = url.trim();
-      if (!/^https?:\\/\\//i.test(cleanUrl)) throw new Error("Informe uma URL HTTP ou HTTPS do servidor MCP.");
+      if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) throw new Error("Informe uma URL HTTP ou HTTPS do servidor MCP.");
       const init = await jsonRpc(cleanUrl, token.trim(), "initialize", {
         protocolVersion: "2025-03-26",
         capabilities: {},

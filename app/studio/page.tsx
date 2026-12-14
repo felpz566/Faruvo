@@ -8,6 +8,8 @@ type McpTool = { name: string; description?: string; inputSchema?: Record<string
 type ChatItem = { role: "user" | "assistant"; content: string };
 type AgentResponse = { error?: string; choices?: Array<{ message?: { content?: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> } }> };
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
 const jsonRpc = async (url: string, token: string, method: string, params: unknown, sessionId?: string) => {
   const notification = method.startsWith("notifications/");
   const response = await fetch(url, {
@@ -73,7 +75,8 @@ export default function FaruvoStudioPage() {
       setSessionId(sid);
       await jsonRpc(cleanUrl, token.trim(), "notifications/initialized", {}, sid);
       const listed = await jsonRpc(cleanUrl, token.trim(), "tools/list", {}, sid);
-      const available = Array.isArray(listed.result?.tools) ? listed.result.tools : [];
+      const resultData = listed.result;
+      const available = isRecord(resultData) && Array.isArray(resultData.tools) ? resultData.tools as McpTool[] : [];
       setTools(available);
       setConnected(true);
       setActivity(`Conectado. ${available.length} ferramentas disponíveis.`);

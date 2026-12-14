@@ -6,6 +6,7 @@ import Link from "next/link";
 
 type McpTool = { name: string; description?: string; inputSchema?: Record<string, unknown> };
 type ChatItem = { role: "user" | "assistant"; content: string };
+type AgentResponse = { error?: string; choices?: Array<{ message?: { content?: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> } }> };
 
 const jsonRpc = async (url: string, token: string, method: string, params: unknown, sessionId?: string) => {
   const notification = method.startsWith("notifications/");
@@ -94,14 +95,14 @@ export default function FaruvoStudioPage() {
     const next = [...messages, { role: "user" as const, content: text }];
     setMessages(next); setActivity("Faruvo está planejando a tarefa…");
     try {
-      let history: any[] = next.map((m) => ({ role: m.role, content: m.content }));
+      const history: Record<string, unknown>[] = next.map((m) => ({ role: m.role, content: m.content }));
       let finalText = "";
       for (let step = 0; step < 12; step++) {
         const response = await fetch("/api/studio-agent", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ messages: history, tools: toolSpecs }),
         });
-        const data = await response.json();
+        const data = await response.json() as AgentResponse;
         if (!response.ok) throw new Error(data.error || "Falha ao consultar o modelo.");
         const message = data.choices?.[0]?.message;
         if (!message) throw new Error("O modelo não retornou uma resposta.");

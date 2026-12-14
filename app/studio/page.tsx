@@ -30,7 +30,10 @@ const jsonRpc = async (url: string, token: string, method: string, params: unkno
     const data = raw.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).filter(Boolean);
     payload = data.length ? JSON.parse(data[data.length - 1]) : {};
   } else payload = raw ? JSON.parse(raw) : {};
-  if (payload.error) throw new Error(payload.error.message || "Erro MCP.");
+  if (payload.error) {
+    const rpcError = payload.error as { message?: unknown };
+    throw new Error(typeof rpcError.message === "string" ? rpcError.message : "Erro MCP.");
+  }
   return { result: payload.result, sessionId: nextSession };
 };
 

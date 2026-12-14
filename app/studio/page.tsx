@@ -25,7 +25,7 @@ const jsonRpc = async (url: string, token: string, method: string, params: unkno
   const nextSession = response.headers.get("Mcp-Session-Id") || sessionId;
   const type = response.headers.get("content-type") || "";
   const raw = await response.text();
-  let payload: any;
+  let payload: Record<string, unknown>;
   if (type.includes("text/event-stream") || raw.startsWith("event:") || raw.startsWith("data:")) {
     const data = raw.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).filter(Boolean);
     payload = data.length ? JSON.parse(data[data.length - 1]) : {};

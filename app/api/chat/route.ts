@@ -4,7 +4,8 @@ import { classifyTask, selectModel } from "@/lib/ai/model-router";
 import { generateClarificationForm, streamOpenRouterCompletion, toModelMessages } from "@/lib/ai/openrouter";
 import type { ChatMessage } from "@/types/chat";
 import type { ActivityEvent } from "@/types/activity";
-import { isValidApinexModel } from "@/lib/ai/apinex";
+import { DEFAULT_APINEX_FREE_MODEL, isValidApinexModel } from "@/lib/ai/apinex";
+import { FAV_LUNAR_MODEL_ID, FAV_LUNAR_SYSTEM_PROMPT } from "@/lib/ai/fav-lunar";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -202,7 +203,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           ? activity("thinking", "Analisando sua solicitação", "Organizando os pontos importantes da pergunta.")
           : () => {};
         const hasVisualAttachments = latestUserMessage.attachments?.some((attachment) => attachment.mimeType.startsWith("image/")) ?? false;
-        const model = selectedModel || await selectModel(token, taskKind, hasVisualAttachments);
+        const model = selectedModel === FAV_LUNAR_MODEL_ID ? DEFAULT_APINEX_FREE_MODEL : selectedModel || await selectModel(token, taskKind, hasVisualAttachments);
         classify("completed", "Análise inicial concluída.");
 
         if (creationRequest) {
@@ -228,6 +229,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
         const history = toModelMessages(messages);
         let finalMessages = history;
         let finalSystem = systemPrompt(taskKind, mode);
+        if (selectedModel === FAV_LUNAR_MODEL_ID) finalSystem += "\n\n" + FAV_LUNAR_SYSTEM_PROMPT;
         const currentDateTime = new Intl.DateTimeFormat("pt-BR", {
           dateStyle: "full",
           timeStyle: "long",
@@ -323,7 +325,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           }
           stage("completed", "Análise especializada concluída.");
 
-          const writerModel = selectedModel || await selectModel(token, "writing");
+          const writerModel = selectedModel === FAV_LUNAR_MODEL_ID ? model : selectedModel || await selectModel(token, "writing");
           finalSystem = finalizerPrompt(taskKind) + preferenceGuidance + (mode === "code" || mode === "training" ? "\nPreserve integralmente a prévia HTML autocontida em bloco ```html e o código-fonte necessário. Não omita a prévia quando ela tiver sido gerada na etapa técnica." : "") + datasetGuidance;
           finalMessages = [
             ...history,

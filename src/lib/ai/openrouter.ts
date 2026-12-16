@@ -14,7 +14,7 @@ export interface CompletionOptions {
   signal: AbortSignal;
   onToken?: (token: string) => void;
   searchMode?: "off" | "auto" | "search" | "deep";
-  provider?: "openrouter" | "apinex";
+  provider?: "openrouter" | "apinex" | "favlunar";
 }
 
 function extractText(content: string | Array<{ type?: string; text?: string }> | undefined) {
@@ -90,10 +90,11 @@ export async function streamOpenRouterCompletion({
   const explicitSearch = requiresExplicitSearch(messages);
   const shouldSearch = searchMode !== "off" || explicitSearch;
   const requestedDomains = resolveRequestedDomains(messages);
-  const response = await fetch(provider === "apinex" ? "https://api.apinex.bond/v1/chat/completions" : OPENROUTER_CHAT_URL, {
+  const apiUrl = provider === "apinex" ? "https://api.apinex.bond/v1/chat/completions" : provider === "favlunar" ? `${(process.env.FAV_LUNAR_API_URL || "").replace(/\\/+$/, "")}/chat/completions` : OPENROUTER_CHAT_URL;
+  const response = await fetch(apiUrl, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       "Content-Type": "application/json",
       ...(provider === "openrouter" ? { "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://faruvo.com", "X-Title": "Faruvo" } : {}),
     },
@@ -222,12 +223,13 @@ export async function generateClarificationForm({
   model: string;
   request: string;
   signal: AbortSignal;
-  provider?: "openrouter" | "apinex";
+  provider?: "openrouter" | "apinex" | "favlunar";
 }): Promise<ClarificationForm | null> {
-  const response = await fetch(provider === "apinex" ? "https://api.apinex.bond/v1/chat/completions" : OPENROUTER_CHAT_URL, {
+  const apiUrl = provider === "apinex" ? "https://api.apinex.bond/v1/chat/completions" : provider === "favlunar" ? `${(process.env.FAV_LUNAR_API_URL || "").replace(/\\/+$/, "")}/chat/completions` : OPENROUTER_CHAT_URL;
+  const response = await fetch(apiUrl, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       "Content-Type": "application/json",
       ...(provider === "openrouter" ? { "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://faruvo.com", "X-Title": "Faruvo" } : {}),
     },

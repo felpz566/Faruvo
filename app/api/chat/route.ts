@@ -151,7 +151,7 @@ function finalizerPrompt(task: "programming" | "reasoning") {
   ].join("\n");
 }
 
-function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, provider: "openrouter" | "apinex", selectedModel: string | null, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojiFrequency?: string; instructions?: string; detail?: string; personality?: string }, searchMode: "off" | "auto" | "search" | "deep" = "auto") {
+function createSseResponse(request: NextRequest, messages: ChatMessage[], token: string, provider: "openrouter" | "apinex" | "favlunar", selectedModel: string | null, mode: "chat" | "code" | "training", trainingExamples: Array<{ prompt: string; expectedAnswer?: string; category?: string }>, preferences?: { tone?: string; emojiFrequency?: string; instructions?: string; detail?: string; personality?: string }, searchMode: "off" | "auto" | "search" | "deep" = "auto") {
   const encoder = new TextEncoder();
   const taskId = crypto.randomUUID();
 
@@ -203,7 +203,7 @@ function createSseResponse(request: NextRequest, messages: ChatMessage[], token:
           ? activity("thinking", "Analisando sua solicitação", "Organizando os pontos importantes da pergunta.")
           : () => {};
         const hasVisualAttachments = latestUserMessage.attachments?.some((attachment) => attachment.mimeType.startsWith("image/")) ?? false;
-        const model = selectedModel === FAV_LUNAR_MODEL_ID ? DEFAULT_APINEX_FREE_MODEL : selectedModel || await selectModel(token, taskKind, hasVisualAttachments);
+        const model = selectedModel === FAV_LUNAR_MODEL_ID ? (process.env.FAV_LUNAR_MODEL || "fav-lunar-4.0") : selectedModel || await selectModel(token, taskKind, hasVisualAttachments);
         classify("completed", "Análise inicial concluída.");
 
         if (creationRequest) {
@@ -434,10 +434,12 @@ export async function POST(request: NextRequest) {
   }
 
   const selectedModel = typeof body.selectedModel === "string" && body.selectedModel !== "auto" ? body.selectedModel : null;
-  const provider = selectedModel ? "apinex" : "openrouter";
-  const token = provider === "apinex" ? process.env.APINEX_API_KEY : process.env.OPEN_ROUTER_TOKEN;
-  if (!token) return Response.json({ error: provider === "apinex" ? "O secret APINEX_API_KEY não está configurado no ambiente do servidor." : "O secret OPEN_ROUTER_TOKEN não está configurado no ambiente do servidor." }, { status: 503 });
-  if (selectedModel) {
+  const isFavLunar = selectedModel === FAV_LUNAR_MODEL_ID;
+  const provider = isFavLunar ? "favlunar" : selectedModel ? "apinex" : "openrouter";
+  const token = provider === "favlunar" ? (process.env.FAV_LUNAR_API_KEY || "") : provider === "apinex" ? process.env.APINEX_API_KEY : process.env.OPEN_ROUTER_TOKEN;
+  if (provider === "favlunar" && !process.env.FAV_LUNAR_API_URL) return Response.json({ error: "O servidor próprio do Fav Lunar ainda não está configurado. Defina FAV_LUNAR_API_URL." }, { status: 503 });
+  if (!token && provider !== "favlunar") return Response.json({ error: provider === "apinex" ? "O secret APINEX_API_KEY não está configurado no ambiente do servidor." : "O secret OPEN_ROUTER_TOKEN não está configurado no ambiente do servidor." }, { status: 503 });
+  if (selectedModel && !isFavLunar) {
     try {
       if (!(await isValidApinexModel(selectedModel))) return Response.json({ error: "O modelo selecionado não está disponível no catálogo APInex." }, { status: 400 });
     } catch (error) {

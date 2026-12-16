@@ -1,3 +1,5 @@
+import { FAV_LUNAR_MODEL_ID } from "@/lib/ai/fav-lunar";
+
 const APINEX_BASE_URL = "https://api.apinex.bond/v1";
 // Allowlist only models confirmed as eligible for the daily free allowance and compatible with Chat Completions.
 // Keep this list conservative: subscription-only free/* entries and the Decisions-only model are excluded.
@@ -53,5 +55,5 @@ export async function getApinexModels(force = false): Promise<string[]> {
 }
 
 export async function isValidApinexModel(model: string) {
-  return DAILY_FREE_MODELS.has(model) && (await getApinexModels()).includes(model);
+  return model === FAV_LUNAR_MODEL_ID || (DAILY_FREE_MODELS.has(model) && (await getApinexModels()).includes(model));
 }

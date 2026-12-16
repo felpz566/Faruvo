@@ -1,58 +1,67 @@
 # Fav Lunar-4.0 — treinamento e inferência próprios
 
-Este diretório contém um pipeline executável de fine-tuning LoRA e uma API compatível com OpenAI. Depois de treinado e hospedado, o Faruvo conversa diretamente com esse servidor, sem usar a APInex para inferência do Fav Lunar.
+Este diretório contém o pipeline de fine-tuning LoRA, a API compatível com OpenAI e a configuração de deploy no Modal.
 
-## O que significa independente
+## Arquitetura
 
-- O Fav Lunar terá seu próprio adaptador de pesos treinados e um endpoint de inferência dedicado.
-- O ponto de partida é `Qwen/Qwen2.5-0.5B-Instruct`, um modelo aberto. Portanto, não é um LLM treinado do zero; é um modelo derivado, com fine-tuning próprio. Confira a licença do modelo-base antes de redistribuir.
-- O treinamento exige GPU NVIDIA com memória suficiente. A página AI Training no navegador não executa treinamento de pesos; ela organiza e aprova exemplos.
-- O servidor precisa ficar hospedado em uma máquina com GPU ou provedor de inferência compatível. A Vercel continua hospedando o Faruvo, não os pesos do LLM.
+- Vercel hospeda o Faruvo e sua API intermediária.
+- Supabase armazena usuários, conversas, datasets e metadados.
+- Modal executa a inferência do Fav Lunar em GPU sob demanda.
+- Modal Volume guarda o adaptador LoRA treinado.
+
+O Modal escala o contêiner para zero quando fica ocioso. A primeira chamada após a pausa pode demorar por causa do cold start e carregamento do modelo. GPU e armazenamento podem gerar custos; confira os limites e créditos do workspace antes de publicar.
 
 ## 1. Exportar o dataset
 
-Na página AI Training, aprove as respostas e use Exportar Dataset. O script aceita o JSON exportado atualmente e também JSONL com `prompt` e `expectedAnswer`.
+Na página AI Training, aprove as respostas e use Exportar Dataset. O script aceita JSON exportado atualmente e JSONL com os campos prompt e expectedAnswer.
 
 ## 2. Treinar
 
-Use Python 3.10 ou 3.11 e uma GPU NVIDIA. No diretório deste projeto:
+Use Python 3.10 ou 3.11 e uma GPU NVIDIA:
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python train.py --dataset ./faruvo-dataset.json --epochs 3
-```
+    pip install -r requirements.txt
+    python train.py --dataset ./faruvo-dataset.json --epochs 3
 
-No Windows, ative o ambiente com `.venv\\Scripts\\activate`. O artefato LoRA será salvo em `./artifacts/fav-lunar-4.0`.
+O adaptador será salvo em ./artifacts/fav-lunar-4.0. O treinamento atual é LoRA supervisionado sobre Qwen2.5-0.5B-Instruct; não é treinamento do zero.
 
-Comece com um dataset pequeno e revise a qualidade. Mais exemplos não garantem melhor modelo; remova duplicatas, respostas incorretas e dados privados.
+## 3. Preparar o Modal
 
-## 3. Subir a API
+Instale e autentique o CLI no ambiente de onde fará o deploy:
 
-Copie o adaptador treinado para o servidor e execute:
+    pip install modal
+    python -m modal setup
 
-```bash
-export FAV_LUNAR_ADAPTER_PATH=./artifacts/fav-lunar-4.0
-export FAV_LUNAR_API_KEY='gere-uma-chave-forte'
-uvicorn server:app --host 0.0.0.0 --port 8000
-```
+Crie no Modal um Secret chamado fav-lunar-api, contendo a variável FAV_LUNAR_API_KEY com uma chave longa e aleatória. Não coloque essa chave no GitHub ou no código.
 
-Teste `GET /health` e `POST /v1/chat/completions`. O servidor implementa streaming SSE e respostas JSON no formato OpenAI.
+A configuração modal_app.py cria/usa o Volume fav-lunar-models e publica a API FastAPI com GPU T4. O adaptador treinado precisa existir antes de a API responder a conversas.
 
-## 4. Conectar o Faruvo
+## 4. Enviar os pesos e publicar
 
-Configure as variáveis de ambiente no projeto Vercel:
+Na raiz do repositório, depois de treinar o modelo:
 
-- `FAV_LUNAR_API_URL`: URL base pública do servidor, terminando em `/v1` (ex.: `https://seu-host.example/v1`).
-- `FAV_LUNAR_API_KEY`: mesma chave configurada no servidor.
-- `FAV_LUNAR_MODEL`: `fav-lunar-4.0` (opcional).
+    modal volume create fav-lunar-models
+    modal volume put fav-lunar-models ./training/fav-lunar/artifacts/fav-lunar-4.0 /fav-lunar-4.0
+    modal deploy training/fav-lunar/modal_app.py
 
-Depois de configurar, selecione Fav Lunar-4.0 no chat. Se o servidor não estiver configurado ou estiver offline, o Faruvo exibirá erro; não haverá fallback silencioso para APInex.
+Se o Volume já existir, ignore a mensagem de que ele já existe e continue com o envio. O caminho final dentro do contêiner deve conter /models/fav-lunar-4.0/adapter_config.json.
 
-## Limitações
+Após o deploy, o Modal exibirá a URL pública do endpoint. Teste GET https://SUA-URL/health e POST https://SUA-URL/v1/chat/completions.
 
-- O treinamento atual é LoRA supervisionado, não pré-treinamento do zero.
-- O adaptador depende dos pesos-base Qwen2.5-0.5B-Instruct e da licença correspondente.
-- O servidor de exemplo carrega o modelo na inicialização e gera a resposta completa antes de emitir os fragmentos SSE; para produção, use batching, limites de concorrência, observabilidade e streaming real de tokens.
-- Não envie dados pessoais, credenciais ou informações confidenciais no dataset.
+O endpoint exige Authorization: Bearer SUA_CHAVE.
+
+## 5. Conectar o Faruvo
+
+Configure na Vercel:
+
+- FAV_LUNAR_API_URL: URL pública do Modal terminando em /v1.
+- FAV_LUNAR_API_KEY: exatamente a mesma chave criada no Secret do Modal.
+- FAV_LUNAR_MODEL: fav-lunar-4.0 (opcional).
+
+Depois, faça redeploy do Faruvo. O chat não usa fallback silencioso para APInex.
+
+## Observações
+
+- O endpoint só gera respostas depois que o adaptador LoRA for treinado e enviado ao Volume.
+- O primeiro pedido pode levar mais tempo: Modal precisa iniciar a GPU, carregar tokenizer e pesos.
+- O streaming da API atual envia fragmentos depois de gerar a resposta completa; ainda não é streaming token a token.
+- Não envie dados privados, credenciais ou informações pessoais no dataset.

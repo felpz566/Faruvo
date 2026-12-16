@@ -4,7 +4,7 @@ import { classifyTask, selectModel } from "@/lib/ai/model-router";
 import { generateClarificationForm, streamOpenRouterCompletion, toModelMessages } from "@/lib/ai/openrouter";
 import type { ChatMessage } from "@/types/chat";
 import type { ActivityEvent } from "@/types/activity";
-import { DEFAULT_APINEX_FREE_MODEL, isValidApinexModel } from "@/lib/ai/apinex";
+import { isValidApinexModel } from "@/lib/ai/apinex";
 import { FAV_LUNAR_MODEL_ID, FAV_LUNAR_SYSTEM_PROMPT } from "@/lib/ai/fav-lunar";
 
 export const runtime = "nodejs";
@@ -436,7 +436,7 @@ export async function POST(request: NextRequest) {
   const selectedModel = typeof body.selectedModel === "string" && body.selectedModel !== "auto" ? body.selectedModel : null;
   const isFavLunar = selectedModel === FAV_LUNAR_MODEL_ID;
   const provider = isFavLunar ? "favlunar" : selectedModel ? "apinex" : "openrouter";
-  const token = provider === "favlunar" ? (process.env.FAV_LUNAR_API_KEY || "") : provider === "apinex" ? process.env.APINEX_API_KEY : process.env.OPEN_ROUTER_TOKEN;
+  const token = provider === "favlunar" ? (process.env.FAV_LUNAR_API_KEY || "") : provider === "apinex" ? (process.env.APINEX_API_KEY || "") : (process.env.OPEN_ROUTER_TOKEN || "");
   if (provider === "favlunar" && !process.env.FAV_LUNAR_API_URL) return Response.json({ error: "O servidor próprio do Fav Lunar ainda não está configurado. Defina FAV_LUNAR_API_URL." }, { status: 503 });
   if (!token && provider !== "favlunar") return Response.json({ error: provider === "apinex" ? "O secret APINEX_API_KEY não está configurado no ambiente do servidor." : "O secret OPEN_ROUTER_TOKEN não está configurado no ambiente do servidor." }, { status: 503 });
   if (selectedModel && !isFavLunar) {

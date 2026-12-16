@@ -147,7 +147,7 @@ export default function Home() {
         if (!Array.isArray(payload.models) || payload.models.length === 0) throw new Error("O catálogo APInex não retornou modelos.");
         if (!active) return;
         setAvailableModels(payload.models);
-        setSelectedModel((current) => payload.models!.includes(current) ? current : payload.models![0]);
+        setSelectedModel((current) => current === "fav-lunar-4.0" || payload.models!.includes(current) ? current : payload.models![0]);
         setModelsError("");
       })
       .catch((error) => { if (active) setModelsError(error instanceof Error ? error.message : "Falha ao carregar modelos APInex."); })
@@ -926,7 +926,7 @@ export default function Home() {
                     onChange={(event) => setSelectedModel(event.target.value)}
                     disabled={modelsLoading || availableModels.length === 0 || running}
                   >
-                    {availableModels.length > 0 ? <optgroup label="APInex · Modelos gratuitos">
+                    {availableModels.length > 0 ? <optgroup label="Faruvo · Modelo próprio"><option value="fav-lunar-4.0">Fav Lunar-4.0</option></optgroup><optgroup label="APInex · Modelos gratuitos">
                       {availableModels.map((modelId) => <option key={modelId} value={modelId}>{modelId}</option>)}
                     </optgroup> : <option value="auto">{modelsLoading ? "Carregando modelos..." : modelsError ? "APInex indisponível" : "Modelos APInex"}</option>}
                   </select>

@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, ChevronRight, Code2, Cpu, FolderTree, LoaderCircle, MessageSquare, Plug, Send, Settings2, ShieldCheck, Sparkles, Unplug, Wrench, X } from "lucide-react";
 import Link from "next/link";
+import { CodeResult } from "@/components/code-result";
+import { MarkdownContent } from "@/components/markdown-content";
 
 type McpTool = { name: string; description?: string; inputSchema?: Record<string, unknown> };
 type ChatItem = { role: "user" | "assistant"; content: string };
@@ -318,7 +320,7 @@ export default function FaruvoStudioPage() {
                   <div className={"mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl " + (message.role === "assistant" ? "border border-[#a5c5ad]/20 bg-[#a5c5ad]/10 text-[#b8d7c0]" : "border border-white/[0.08] bg-white/[0.055] text-[#c1cbc3]")}>{message.role === "assistant" ? <Sparkles size={15}/> : <MessageSquare size={14}/>}</div>
                   <div className={"max-w-[88%] rounded-2xl px-4 py-3.5 text-[13px] leading-[1.75] " + (message.role === "user" ? "border border-[#a5c5ad]/15 bg-[#243329] text-[#e8f0e9]" : "border border-white/[0.07] bg-[#171e19] text-[#cbd5cd]")}>
                     <div className="mb-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#829187]">{message.role === "assistant" ? "Faruvo" : "Você"}</div>
-                    <div className="whitespace-pre-wrap">{message.content}</div>
+                    <div className="studio-message-content">{message.role === "assistant" ? <CodeResult content={message.content} /> : <MarkdownContent content={message.content} />}</div>
                   </div>
                 </div>)}
                 {busy && <div className="flex items-center gap-3 text-[11px] text-[#a3b1a7]"><div className="grid h-8 w-8 place-items-center rounded-xl border border-[#a5c5ad]/20 bg-[#a5c5ad]/10 text-[#b8d7c0]"><Sparkles size={15}/></div><LoaderCircle size={14} className="animate-spin text-[#a8c8b0]"/>{activity}</div>}

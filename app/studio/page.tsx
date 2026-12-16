@@ -1,12 +1,12 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, ChevronRight, Code2, Cpu, FolderTree, LoaderCircle, MessageSquare, Plug, Send, Settings2, ShieldCheck, Sparkles, Unplug, Wrench, X } from "lucide-react";
 import Link from "next/link";
 
 type McpTool = { name: string; description?: string; inputSchema?: Record<string, unknown> };
 type ChatItem = { role: "user" | "assistant"; content: string };
-type AgentResponse = { error?: string; choices?: Array<{ message?: { content?: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> } }> };
+type StreamToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -53,6 +53,27 @@ export default function FaruvoStudioPage() {
   const [activity, setActivity] = useState("Aguardando conexão");
   const [error, setError] = useState("");
   const [showSettings, setShowSettings] = useState(false);
+  const [availableModels, setAvailableModels] = useState<string[]>([]);
+  const [selectedModel, setSelectedModel] = useState("free/deepseek-v4.1-flash");
+  const [modelsLoading, setModelsLoading] = useState(true);
+  const [modelsError, setModelsError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/models", { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json() as { models?: string[]; error?: string };
+        if (!response.ok) throw new Error(payload.error || "Não foi possível carregar os modelos APINex.");
+        if (!Array.isArray(payload.models) || payload.models.length === 0) throw new Error("O catálogo APINex não retornou modelos.");
+        if (!active) return;
+        setAvailableModels(payload.models);
+        setSelectedModel((current) => payload.models!.includes(current) ? current : payload.models!.find((model) => model.startsWith("free/")) || payload.models![0]);
+        setModelsError("");
+      })
+      .catch((caught) => { if (active) setModelsError(caught instanceof Error ? caught.message : "Falha ao carregar modelos APINex."); })
+      .finally(() => { if (active) setModelsLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const toolSpecs = useMemo(() => tools.map((tool) => ({
     type: "function",
@@ -99,41 +120,107 @@ export default function FaruvoStudioPage() {
     const text = prompt.trim();
     if (!text || busy) return;
     if (!connected) { setError("Conecte ao MCP do Rustudio antes de enviar tarefas."); return; }
-    setPrompt(""); setError(""); setBusy(true);
+    if (!selectedModel) { setError("Selecione um modelo APINex."); return; }
+
+    setPrompt("");
+    setError("");
+    setBusy(true);
     const next = [...messages, { role: "user" as const, content: text }];
-    setMessages(next); setActivity("Faruvo está pensando…");
+    setMessages([...next, { role: "assistant", content: "" }]);
+    setActivity("Faruvo está pensando…");
+
     try {
-      const history: Record<string, unknown>[] = next.map((m) => ({ role: m.role, content: m.content }));
-      let finalText = "";
+      const history: Record<string, unknown>[] = next.map((message) => ({ role: message.role, content: message.content }));
+      let completeText = "";
+
       for (let step = 0; step < 12; step++) {
         const response = await fetch("/api/studio-agent", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: history, tools: toolSpecs }),
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: history, tools: toolSpecs, selectedModel }),
         });
-        const data = await response.json() as AgentResponse;
-        if (!response.ok) throw new Error(data.error || "Falha ao consultar o modelo.");
-        const message = data.choices?.[0]?.message;
-        if (!message) throw new Error("O modelo não retornou uma resposta.");
-        if (message.content) finalText += message.content;
-        if (!message.tool_calls?.length) break;
-        history.push(message);
-        for (const call of message.tool_calls) {
-          const original = tools.find((t) => t.name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) === call.function.name);
-          if (!original) throw new Error("O modelo tentou chamar uma ferramenta desconhecida.");
-          setActivity(`Executando ${original.name}…`);
-          let args: unknown;
-          try { args = JSON.parse(call.function.arguments || "{}"); } catch { throw new Error("Argumentos inválidos gerados para uma ferramenta."); }
-          const result = await invokeTool(original.name, args);
-          history.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result).slice(0, 18000) });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({})) as { error?: string };
+          throw new Error(payload.error || "Falha ao consultar a APINex.");
         }
-        if (step === 11) finalText += "\\n\\nA execução atingiu o limite de etapas desta solicitação.";
+        if (!response.body) throw new Error("A APINex não retornou um fluxo de resposta.");
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let cycleText = "";
+        const calls = new Map<number, StreamToolCall>();
+
+        const processFrame = (frame: string) => {
+          const dataLine = frame.split(/\r?\n/).find((line) => line.startsWith("data:"));
+          if (!dataLine) return;
+          const raw = dataLine.slice(5).trim();
+          if (!raw || raw === "[DONE]") return;
+          let payload: { choices?: Array<{ delta?: { content?: string | null; tool_calls?: Array<{ index?: number; id?: string; type?: "function"; function?: { name?: string; arguments?: string } }> } }> };
+          try { payload = JSON.parse(raw); } catch { return; }
+          const delta = payload.choices?.[0]?.delta;
+          if (!delta) return;
+          if (typeof delta.content === "string" && delta.content) {
+            cycleText += delta.content;
+            const visible = completeText + cycleText;
+            setMessages((current) => current.map((message, index) => index === current.length - 1 ? { ...message, content: visible } : message));
+          }
+          for (const part of delta.tool_calls || []) {
+            const index = part.index ?? 0;
+            const current = calls.get(index) || { id: "", type: "function" as const, function: { name: "", arguments: "" } };
+            if (part.id) current.id += part.id;
+            if (part.function?.name) current.function.name += part.function.name;
+            if (part.function?.arguments) current.function.arguments += part.function.arguments;
+            calls.set(index, current);
+          }
+        };
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split(/\r?\n\r?\n/);
+          buffer = frames.pop() ?? "";
+          for (const frame of frames) processFrame(frame);
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) processFrame(buffer);
+
+        const toolCalls = [...calls.entries()].sort((a, b) => a[0] - b[0]).map(([, call]) => call);
+        completeText += cycleText;
+        if (!toolCalls.length) break;
+
+        history.push({ role: "assistant", content: cycleText || null, tool_calls: toolCalls });
+        for (const call of toolCalls) {
+          const original = tools.find((tool) => tool.name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) === call.function.name);
+          if (!original) throw new Error("O modelo tentou chamar uma ferramenta MCP desconhecida.");
+          setActivity("Executando " + original.name + "…");
+          let args: unknown;
+          try { args = JSON.parse(call.function.arguments || "{}"); }
+          catch { throw new Error("A APINex gerou argumentos inválidos para " + original.name + "."); }
+          try {
+            const result = await invokeTool(original.name, args);
+            history.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result).slice(0, 18000) });
+          } catch (toolError) {
+            const reason = toolError instanceof Error ? toolError.message : "Falha ao executar ferramenta.";
+            history.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ error: reason }) });
+          }
+        }
+        setActivity("Analisando o resultado das ferramentas…");
+        if (step === 11) throw new Error("A execução atingiu o limite de 12 etapas. Envie uma nova mensagem para continuar.");
       }
-      setMessages((current) => [...current, { role: "assistant", content: finalText || "Tarefa executada." }]);
-      setActivity("Tarefa concluída");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro durante a execução.");
+
+      if (!completeText.trim()) throw new Error("A APINex terminou sem retornar texto. Tente novamente ou escolha outro modelo.");
+      setMessages((current) => current.map((message, index) => index === current.length - 1 ? { ...message, content: completeText } : message));
+      setActivity("Resposta concluída");
+    } catch (caught) {
+      const reason = caught instanceof Error ? caught.message : "Erro durante a execução.";
+      setError(reason);
       setActivity("Execução interrompida");
-    } finally { setBusy(false); }
+      setMessages((current) => current.map((message, index) => index === current.length - 1 && !message.content ? { ...message, content: "Não consegui concluir esta solicitação." } : message));
+    } finally {
+      setBusy(false);
+    }
   }
 
   function disconnect() {
@@ -191,7 +278,7 @@ export default function FaruvoStudioPage() {
         <section className="relative flex min-h-0 min-w-0 flex-col bg-[#101511]">
           <div className="flex h-[52px] shrink-0 items-center border-b border-white/[0.065] px-5 md:px-7">
             <div className="flex items-center gap-2 text-[11px] text-[#718077]"><span>Workspace</span><ChevronRight size={12}/><span className="text-[#c4cec7]">AI Assistant</span></div>
-            <div className="ml-auto flex items-center gap-2 text-[10px] text-[#78857c]"><Cpu size={13}/><span>OpenRouter</span></div>
+            <div className="ml-auto flex items-center gap-2"><Cpu size={13} className="text-[#829087]"/><select value={selectedModel} onChange={(event) => setSelectedModel(event.target.value)} disabled={modelsLoading || availableModels.length === 0 || busy} aria-label="Modelo APINex" className="max-w-[190px] rounded-lg border border-white/[0.09] bg-[#19211b] px-2.5 py-2 text-[10px] text-[#cbd5cd] outline-none focus:border-[#a5c5ad]/40 disabled:opacity-50"><option value="" disabled>{modelsLoading ? "Carregando modelos…" : "Selecione um modelo"}</option>{availableModels.map((model) => <option key={model} value={model}>{model}</option>)}</select></div>
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -240,14 +327,14 @@ export default function FaruvoStudioPage() {
             )}
           </div>
 
-          {error && <div className="mx-auto mb-2 w-[calc(100%-2rem)] max-w-[790px] rounded-xl border border-[#b96c62]/25 bg-[#b96c62]/[0.08] px-4 py-3 text-[11px] leading-relaxed text-[#e3aaa2]"><div className="flex items-start gap-2"><X size={14} className="mt-0.5 shrink-0"/>{error}</div></div>}
+          {(error || modelsError) && <div className="mx-auto mb-2 w-[calc(100%-2rem)] max-w-[790px] rounded-xl border border-[#b96c62]/25 bg-[#b96c62]/[0.08] px-4 py-3 text-[11px] leading-relaxed text-[#e3aaa2]"><div className="flex items-start gap-2"><X size={14} className="mt-0.5 shrink-0"/>{error || modelsError}</div></div>}
           <div className="shrink-0 border-t border-white/[0.055] bg-[#131a15]/90 px-4 pb-4 pt-4 md:px-7">
             <form onSubmit={submit} className="mx-auto max-w-[790px]">
               <div className="rounded-2xl border border-white/[0.11] bg-[#1a211c] p-2 shadow-[0_12px_42px_rgba(0,0,0,0.2)] transition focus-within:border-[#a5c5ad]/35 focus-within:shadow-[0_0_0_3px_rgba(165,197,173,0.06)]">
                 <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} placeholder={connected ? "Descreva o que você quer fazer no Roblox Studio…" : "Conecte o Rustudio para enviar uma tarefa…"} disabled={!connected || busy} rows={2} className="max-h-40 min-h-[58px] w-full resize-y bg-transparent px-3 py-2 text-[13px] leading-6 text-[#edf3ee] outline-none placeholder:text-[#65736a] disabled:opacity-45"/>
                 <div className="flex items-center justify-between gap-3 px-1 pb-0.5">
-                  <div className="flex min-w-0 items-center gap-2 pl-2 text-[10px] text-[#77857b]"><Sparkles size={12} className="shrink-0 text-[#9fbea7]"/><span className="truncate">Ações disponíveis conforme as ferramentas MCP</span></div>
-                  <button type="submit" disabled={!connected || busy || !prompt.trim()} className="flex h-9 shrink-0 items-center gap-2 rounded-xl bg-[#c5ddca] px-4 text-[11px] font-semibold text-[#18231b] transition hover:bg-[#d7eadb] disabled:cursor-not-allowed disabled:opacity-30">{busy ? <LoaderCircle size={14} className="animate-spin"/> : <Send size={13}/>} Enviar</button>
+                  <div className="flex min-w-0 items-center gap-2 pl-2 text-[10px] text-[#77857b]"><Sparkles size={12} className="shrink-0 text-[#9fbea7]"/><span className="truncate">APINex · {selectedModel || "Carregando modelo"} · ferramentas MCP</span></div>
+                  <button type="submit" disabled={!connected || busy || !prompt.trim() || !selectedModel || modelsLoading} className="flex h-9 shrink-0 items-center gap-2 rounded-xl bg-[#c5ddca] px-4 text-[11px] font-semibold text-[#18231b] transition hover:bg-[#d7eadb] disabled:cursor-not-allowed disabled:opacity-30">{busy ? <LoaderCircle size={14} className="animate-spin"/> : <Send size={13}/>} Enviar</button>
                 </div>
               </div>
               <div className="mt-2 text-center text-[9px] text-[#59675e]">Revise as alterações realizadas no projeto antes de publicar.</div>

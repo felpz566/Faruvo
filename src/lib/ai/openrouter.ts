@@ -90,7 +90,7 @@ export async function streamOpenRouterCompletion({
   const explicitSearch = requiresExplicitSearch(messages);
   const shouldSearch = searchMode !== "off" || explicitSearch;
   const requestedDomains = resolveRequestedDomains(messages);
-  const apiUrl = provider === "apinex" ? "https://api.apinex.bond/v1/chat/completions" : provider === "favlunar" ? `${(process.env.FAV_LUNAR_API_URL || "").replace(/\\/+$/, "")}/chat/completions` : OPENROUTER_CHAT_URL;
+  const apiUrl = provider === "apinex" ? "https://api.apinex.bond/v1/chat/completions" : provider === "favlunar" ? `${(process.env.FAV_LUNAR_API_URL || "").replace(/\/+$/, "")}/chat/completions` : OPENROUTER_CHAT_URL;
   const response = await fetch(apiUrl, {
     method: "POST",
     headers: {
@@ -225,7 +225,7 @@ export async function generateClarificationForm({
   signal: AbortSignal;
   provider?: "openrouter" | "apinex" | "favlunar";
 }): Promise<ClarificationForm | null> {
-  const apiUrl = provider === "apinex" ? "https://api.apinex.bond/v1/chat/completions" : provider === "favlunar" ? `${(process.env.FAV_LUNAR_API_URL || "").replace(/\\/+$/, "")}/chat/completions` : OPENROUTER_CHAT_URL;
+  const apiUrl = provider === "apinex" ? "https://api.apinex.bond/v1/chat/completions" : provider === "favlunar" ? `${(process.env.FAV_LUNAR_API_URL || "").replace(/\/+$/, "")}/chat/completions` : OPENROUTER_CHAT_URL;
   const response = await fetch(apiUrl, {
     method: "POST",
     headers: {

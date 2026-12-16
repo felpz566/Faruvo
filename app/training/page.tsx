@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowUp, Check, Download, FileText, GraduationCap, ImagePlus
 import { MarkdownContent } from "@/components/markdown-content";
 import { EvaluationCard } from "@/components/evaluation-card";
 import { TrainingPreview } from "@/components/training-preview";
+import { FAV_LUNAR_MODEL_ID } from "@/lib/ai/fav-lunar";
 
 type DatasetEntry = {
   id: string;
@@ -220,6 +221,7 @@ export default function TrainingPage() {
           mode: "training",
           messages: next.map((item) => ({ id: item.id, role: item.role, content: item.content, attachments: item.attachments, createdAt: Date.now() })),
           trainingExamples,
+          selectedModel: FAV_LUNAR_MODEL_ID,
         }),
         signal: abort.signal,
       });
@@ -377,14 +379,14 @@ export default function TrainingPage() {
           <div>
             <div className="training-eyebrow"><GraduationCap size={15} /> FARUVO AI</div>
             <h1>AI Training</h1>
-            <p>Converse, corrija as respostas e aprove exemplos para o Dataset.</p>
+            <p>Treine o perfil Fav Lunar-4.0 com conversas, correções e exemplos aprovados.</p>
           </div>
-          <div className="dataset-count"><strong>{entries.length}</strong><span>exemplos no Dataset</span></div>
+          <div className="dataset-count"><strong>Fav Lunar-4.0</strong><span>modelo em treinamento</span></div><div className="dataset-count"><strong>{entries.length}</strong><span>exemplos no Dataset</span></div>
         </div>
 
         <div className="training-notice">
           <strong>Como o treinamento funciona</strong>
-          <p>O Faruvo usa o histórico desta conversa e exemplos aprovados do Dataset como contexto. Quando você corrigir uma resposta, peça uma nova versão e aprove-a para guardar a pergunta e a resposta corrigida. Isso não altera os pesos do modelo: é aprendizado por exemplos via contexto, salvo neste navegador.</p>
+          <p>O Fav Lunar-4.0 usa os exemplos aprovados deste Dataset como aprendizado por contexto. Corrija uma resposta, peça uma nova versão e aprove o resultado para ensinar o perfil. Os dados ficam salvos neste navegador e orientam as respostas quando forem relevantes. Isso ainda não altera os pesos internos de um LLM.</p>
         </div>
 
         <section className="training-panel training-chat-panel">

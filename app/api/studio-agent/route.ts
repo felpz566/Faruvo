@@ -1,5 +1,3 @@
-"use server";
-
 import { NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { getApinexModels } from "@/lib/ai/apinex";

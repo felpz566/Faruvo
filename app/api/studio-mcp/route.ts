@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // The endpoint is intentionally server-only: never serialize it into the Studio page.
-const MCP_ENDPOINT = process.env.RUSTUDIO_MCP_URL || "https://web.rustudio.org/__mcp/d689ef85416e2ef8";
+const MCP_ENDPOINT = process.env.RUSTUDIO_MCP_URL;
 const ALLOWED_METHODS = new Set(["initialize", "notifications/initialized", "tools/list", "tools/call"]);
 
 export async function POST(request: NextRequest) {
@@ -34,6 +34,7 @@ export async function POST(request: NextRequest) {
   if (input.params !== undefined && (!input.params || typeof input.params !== "object" || Array.isArray(input.params))) {
     return Response.json({ error: "Parâmetros MCP inválidos." }, { status: 400 });
   }
+  if (!MCP_ENDPOINT) return Response.json({ error: "O endpoint MCP ainda não foi configurado no servidor. Defina RUSTUDIO_MCP_URL na Vercel." }, { status: 503 });
   const token = process.env.RUSTUDIO_MCP_TOKEN || (typeof input.token === "string" ? input.token.trim() : "");
   if (!token) return Response.json({ error: "Configure RUSTUDIO_MCP_TOKEN no servidor ou informe seu token de acesso." }, { status: 503 });
 

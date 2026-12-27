@@ -111,6 +111,7 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [searchMode, setSearchMode] = useState<"auto" | "off" | "search" | "deep">("auto");
   const [availableModels, setAvailableModels] = useState<string[]>([]);
+  const [openRouterModels, setOpenRouterModels] = useState<string[]>([]);
   const [selectedModel, setSelectedModel] = useState("free/deepseek-v4.1-flash");
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState("");
@@ -142,15 +143,20 @@ export default function Home() {
     setModelsLoading(true);
     fetch("/api/models", { cache: "no-store" })
       .then(async (response) => {
-        const payload = await response.json() as { models?: string[]; error?: string };
+        const payload = await response.json() as { apinexModels?: string[]; openrouterModels?: string[]; error?: string };
         if (!response.ok) throw new Error(payload.error || "Não foi possível carregar os modelos.");
-        if (!Array.isArray(payload.models) || payload.models.length === 0) throw new Error("O catálogo APInex não retornou modelos.");
+        const apinex = Array.isArray(payload.apinexModels) ? payload.apinexModels : [];
+        const openrouter = Array.isArray(payload.openrouterModels) ? payload.openrouterModels : [];
+        if (apinex.length === 0 && openrouter.length === 0) throw new Error("Nenhum provedor retornou modelos disponíveis.");
         if (!active) return;
-        setAvailableModels(payload.models);
-        setSelectedModel((current) => current === "fav-lunar-4.0" || payload.models!.includes(current) ? current : payload.models![0]);
+        setAvailableModels(apinex);
+        setOpenRouterModels(openrouter);
+        setSelectedModel((current) => current === "fav-lunar-4.0" || apinex.includes(current) || openrouter.includes(current)
+          ? current
+          : apinex[0] || openrouter[0] || "fav-lunar-4.0");
         setModelsError("");
       })
-      .catch((error) => { if (active) setModelsError(error instanceof Error ? error.message : "Falha ao carregar modelos APInex."); })
+      .catch((error) => { if (active) setModelsError(error instanceof Error ? error.message : "Falha ao carregar os catálogos de modelos."); })
       .finally(() => { if (active) setModelsLoading(false); });
     return () => { active = false; };
   }, [sessionStatus, accountEmail]);
@@ -924,11 +930,16 @@ export default function Home() {
                     title={modelsError || "Selecionar modelo de IA"}
                     value={selectedModel}
                     onChange={(event) => setSelectedModel(event.target.value)}
-                    disabled={modelsLoading || availableModels.length === 0 || running}
+                    disabled={modelsLoading || (availableModels.length === 0 && openRouterModels.length === 0) || running}
                   >
-                    {availableModels.length > 0 ? <optgroup label="Faruvo · Modelo próprio"><option value="fav-lunar-4.0">Fav Lunar-4.0</option></optgroup><optgroup label="APInex · Modelos gratuitos">
+                    <optgroup label="Faruvo · Modelo próprio"><option value="fav-lunar-4.0">Fav Lunar-4.0</option></optgroup>
+                    {availableModels.length > 0 && <optgroup label="APInex · Modelos gratuitos">
                       {availableModels.map((modelId) => <option key={modelId} value={modelId}>{modelId}</option>)}
-                    </optgroup> : <option value="auto">{modelsLoading ? "Carregando modelos..." : modelsError ? "APInex indisponível" : "Modelos APInex"}</option>}
+                    </optgroup>}
+                    {openRouterModels.length > 0 && <optgroup label="OpenRouter · Modelos gratuitos">
+                      {openRouterModels.map((modelId) => <option key={modelId} value={modelId}>{modelId}</option>)}
+                    </optgroup>}
+                    {availableModels.length === 0 && openRouterModels.length === 0 && <option value="auto">{modelsLoading ? "Carregando modelos..." : modelsError || "Catálogos indisponíveis"}</option>}
                   </select>
                   <ChevronDown size={13} aria-hidden="true" />
                 </div>

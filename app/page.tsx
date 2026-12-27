@@ -175,25 +175,39 @@ export default function Home() {
         : [];
       const rawMessages = localStorage.getItem(accountKey(accountEmail, "messages"));
       const parsedMessages = rawMessages ? JSON.parse(rawMessages) : [];
+      const routeMatch = window.location.pathname.match(/^\\/c\\/([^/]+)\\/?$/);
+      const routeChatId = routeMatch ? decodeURIComponent(routeMatch[1]) : "";
       if (validChats.length > 0) {
         setChatHistory(validChats);
-        const latestChat = [...validChats].filter((chat) => !chat.archived).sort((a, b) => b.updatedAt - a.updatedAt)[0];
-        if (latestChat) {
-          setActiveChatId(latestChat.id);
-          setMessages(latestChat.messages);
-          setMode(latestChat.mode || "chat");
+        const routeChat = routeChatId ? validChats.find((chat) => chat.id === routeChatId && !chat.archived) : undefined;
+        if (routeChat) {
+          setActiveChatId(routeChat.id);
+          setMessages(routeChat.messages);
+          setMode(routeChat.mode || "chat");
         } else {
+          if (routeChatId) window.history.replaceState({}, "", "/");
           setMessages([]);
           setActiveChatId(crypto.randomUUID());
+          setMode(new URLSearchParams(window.location.search).get("mode") === "code" ? "code" : "chat");
         }
       } else {
         const legacyMessages = Array.isArray(parsedMessages) ? parsedMessages : [];
-        const legacyId = crypto.randomUUID();
-        setMessages(legacyMessages);
-        setActiveChatId(legacyId);
         if (legacyMessages.length > 0) {
+          const legacyId = crypto.randomUUID();
           const firstUser = legacyMessages.find((message: ChatMessage) => message.role === "user");
-          setChatHistory([{ id: legacyId, title: firstUser?.content.slice(0, 64) || "Conversa anterior", messages: legacyMessages, archived: false, updatedAt: Date.now(), mode: "chat" }]);
+          const legacyChat: SavedConversation = { id: legacyId, title: firstUser?.content.slice(0, 64) || "Conversa anterior", messages: legacyMessages, archived: false, updatedAt: Date.now(), mode: "chat" };
+          setChatHistory([legacyChat]);
+          if (routeChatId) {
+            setMessages([]);
+            setActiveChatId(crypto.randomUUID());
+            window.history.replaceState({}, "", "/");
+          } else {
+            setMessages([]);
+            setActiveChatId(crypto.randomUUID());
+          }
+        } else {
+          setMessages([]);
+          setActiveChatId(crypto.randomUUID());
         }
       }
       const rawAccounts = localStorage.getItem("faruvo:saved-google-accounts:v1");
@@ -241,6 +255,31 @@ export default function Home() {
     });
   }, [messages, activeChatId, accountEmail, loadedAccountEmail, mode]);
 
+  useEffect(() => {
+    if (!accountEmail || loadedAccountEmail !== accountEmail) return;
+    const handlePopState = () => {
+      const match = window.location.pathname.match(/^\\/c\\/([^/]+)\\/?$/);
+      const id = match ? decodeURIComponent(match[1]) : "";
+      if (!id) {
+        setMessages([]);
+        setActiveChatId(crypto.randomUUID());
+        setReadOnly(false);
+        setEvents([]);
+        return;
+      }
+      const chat = chatHistory.find((item) => item.id === id && !item.archived);
+      if (chat) {
+        setMessages(chat.messages);
+        setActiveChatId(chat.id);
+        setMode(chat.mode || "chat");
+        setReadOnly(false);
+        setEvents([]);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [accountEmail, loadedAccountEmail, chatHistory]);
+
   function handleChatClick(chat: SavedConversation) {
     if (suppressNextChatClick.current) {
       suppressNextChatClick.current = false;
@@ -264,6 +303,7 @@ export default function Home() {
   }
 
   function openConversation(chat: SavedConversation) {
+    window.history.pushState({}, "", `/c/${encodeURIComponent(chat.id)}`);
     setMessages(chat.messages);
     setActiveChatId(chat.id);
     setMode(chat.mode || "chat");
@@ -303,6 +343,7 @@ export default function Home() {
   }
 
   function startNewChat() {
+    window.history.pushState({}, "", "/");
     setMessages([]);
     setActiveChatId(crypto.randomUUID());
     setReadOnly(false);

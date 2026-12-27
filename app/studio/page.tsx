@@ -1,13 +1,15 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, ChevronRight, Code2, Cpu, FolderTree, LoaderCircle, MessageSquare, Plug, Send, Settings2, ShieldCheck, Sparkles, Unplug, Wrench, X } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { ArrowLeft, CheckCircle2, ChevronRight, Code2, Cpu, FolderTree, LoaderCircle, MessageSquare, Menu, Plus, Plug, Send, Settings2, ShieldCheck, Sparkles, Unplug, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { CodeResult } from "@/components/code-result";
 import { MarkdownContent } from "@/components/markdown-content";
 
 type McpTool = { name: string; description?: string; inputSchema?: Record<string, unknown> };
 type ChatItem = { role: "user" | "assistant"; content: string };
+type SavedStudioConversation = { id: string; title: string; messages: ChatItem[]; updatedAt: number };
 type StreamToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -43,6 +45,8 @@ const jsonRpc = async (url: string, token: string, method: string, params: unkno
 };
 
 export default function FaruvoStudioPage() {
+  const { data: session, status: sessionStatus } = useSession();
+  const accountEmail = session?.user?.email?.toLowerCase() || "";
   const [url, setUrl] = useState("https://web.rustudio.org/__mcp/d689ef85416e2ef8");
   const [token, setToken] = useState("");
   const [sessionId, setSessionId] = useState<string>();
@@ -52,6 +56,10 @@ export default function FaruvoStudioPage() {
   const [busy, setBusy] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatItem[]>([]);
+  const [chatHistory, setChatHistory] = useState<SavedStudioConversation[]>([]);
+  const [activeChatId, setActiveChatId] = useState("");
+  const [loadedAccountEmail, setLoadedAccountEmail] = useState("");
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [activity, setActivity] = useState("Aguardando conexão");
   const [error, setError] = useState("");
   const [showSettings, setShowSettings] = useState(false);
@@ -60,6 +68,74 @@ export default function FaruvoStudioPage() {
   const [selectedModel, setSelectedModel] = useState("free/deepseek-v4.1-flash");
   const [modelsLoading, setModelsLoading] = useState(true);
   const [modelsError, setModelsError] = useState("");
+
+  useEffect(() => {
+    if (sessionStatus !== "authenticated" || !accountEmail) return;
+    try {
+      const key = `faruvo:studio-chats:v1:${encodeURIComponent(accountEmail)}`;
+      const saved = JSON.parse(localStorage.getItem(key) || "[]");
+      const chats: SavedStudioConversation[] = Array.isArray(saved)
+        ? saved.filter((chat) => chat && typeof chat.id === "string" && Array.isArray(chat.messages))
+        : [];
+      const lastId = localStorage.getItem(key + ":active");
+      const active = chats.find((chat) => chat.id === lastId) || chats.slice().sort((a, b) => b.updatedAt - a.updatedAt)[0];
+      setChatHistory(chats);
+      if (active) {
+        setActiveChatId(active.id);
+        setMessages(active.messages);
+      } else {
+        setActiveChatId(crypto.randomUUID());
+        setMessages([]);
+      }
+    } catch {
+      setChatHistory([]);
+      setMessages([]);
+      setActiveChatId(crypto.randomUUID());
+    } finally {
+      setLoadedAccountEmail(accountEmail);
+    }
+  }, [accountEmail, sessionStatus]);
+
+  useEffect(() => {
+    if (!accountEmail || loadedAccountEmail !== accountEmail || !activeChatId || messages.length === 0) return;
+    const firstUser = messages.find((message) => message.role === "user");
+    const title = firstUser?.content.trim().slice(0, 72) || "Nova conversa";
+    setChatHistory((current) => {
+      const existing = current.find((chat) => chat.id === activeChatId);
+      const next = { id: activeChatId, title: existing?.title || title, messages, updatedAt: Date.now() };
+      return existing ? current.map((chat) => chat.id === activeChatId ? next : chat) : [next, ...current];
+    });
+  }, [messages, activeChatId, accountEmail, loadedAccountEmail]);
+
+  useEffect(() => {
+    if (!accountEmail || loadedAccountEmail !== accountEmail || !activeChatId) return;
+    try {
+      const key = `faruvo:studio-chats:v1:${encodeURIComponent(accountEmail)}`;
+      localStorage.setItem(key, JSON.stringify(chatHistory));
+      localStorage.setItem(key + ":active", activeChatId);
+    } catch {
+      setError("Não foi possível salvar o histórico do Studio neste navegador.");
+    }
+  }, [chatHistory, activeChatId, accountEmail, loadedAccountEmail]);
+
+  function openStudioConversation(chat: SavedStudioConversation) {
+    if (busy) return;
+    setActiveChatId(chat.id);
+    setMessages(chat.messages);
+    setError("");
+    setActivity("Conversa recuperada");
+    setHistoryOpen(false);
+  }
+
+  function startStudioConversation() {
+    if (busy) return;
+    setActiveChatId(crypto.randomUUID());
+    setMessages([]);
+    setPrompt("");
+    setError("");
+    setActivity("Nova conversa");
+    setHistoryOpen(false);
+  }
 
   useEffect(() => {
     let active = true;
@@ -246,6 +322,7 @@ export default function FaruvoStudioPage() {
           <div className="mt-0.5 text-[10px] tracking-[0.11em] text-[#718076]">ROBLOX WORKSPACE</div>
         </div>
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <button onClick={() => setHistoryOpen((open) => !open)} className="flex h-9 items-center gap-2 rounded-lg border border-white/[0.09] bg-white/[0.025] px-3 text-[11px] font-medium text-[#b8c3bb] transition hover:bg-white/[0.06] md:hidden"><Menu size={14}/> Histórico</button>
           <div className="hidden items-center gap-2 rounded-full border border-white/[0.08] bg-black/15 px-3 py-2 sm:flex">
             <span className={"h-1.5 w-1.5 rounded-full " + (connected ? "bg-[#8ec99b] shadow-[0_0_9px_#8ec99b]" : "bg-[#78837b]")}/>
             <span className="text-[11px] text-[#a7b2aa]">{connected ? "Rustudio conectado" : "Aguardando conexão"}</span>
@@ -257,7 +334,7 @@ export default function FaruvoStudioPage() {
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[232px_minmax(0,1fr)_292px]">
-        <aside className="hidden min-h-0 flex-col border-r border-white/[0.07] bg-[#141915] md:flex">
+        <aside className={(historyOpen ? "fixed inset-y-[68px] left-0 z-40 flex w-[280px] shadow-2xl" : "hidden") + " min-h-0 flex-col border-r border-white/[0.07] bg-[#141915] md:static md:z-auto md:flex md:w-auto md:shadow-none"}>
           <div className="px-4 pb-3 pt-5">
             <div className="mb-3 px-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#738077]">Workspace</div>
             <div className="flex items-center gap-3 rounded-xl border border-[#a5c5ad]/20 bg-[#a5c5ad]/[0.075] px-3 py-3">
@@ -272,6 +349,21 @@ export default function FaruvoStudioPage() {
             <div className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#738077]">Ferramentas</div>
             <div className="flex items-center gap-3 rounded-lg bg-white/[0.055] px-3 py-2.5 text-[12px] text-[#e1e9e2]"><Sparkles size={15} className="text-[#b4d4bc]"/> AI Assistant</div>
             <div className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-[12px] text-[#9aa69d]"><Wrench size={15} className="text-[#829187]"/> Ferramentas MCP <span className="ml-auto rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[10px] tabular-nums text-[#aab6ad]">{tools.length}</span></div>
+          </div>
+          <div className="mx-4 my-4 border-t border-white/[0.07]"/>
+          <div className="px-3">
+            <div className="mb-2 flex items-center justify-between px-2">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#738077]">Conversas recentes</div>
+              <button onClick={startStudioConversation} title="Nova conversa" className="grid h-7 w-7 place-items-center rounded-lg text-[#9eafa2] transition hover:bg-white/[0.07] hover:text-white"><Plus size={15}/></button>
+            </div>
+            <div className="max-h-[38vh] space-y-1 overflow-y-auto">
+              {chatHistory.length ? chatHistory.slice().sort((a,b) => b.updatedAt-a.updatedAt).map((chat) => (
+                <button key={chat.id} onClick={() => openStudioConversation(chat)} className={"flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[11px] transition " + (chat.id === activeChatId ? "border border-[#a5c5ad]/15 bg-[#a5c5ad]/[0.09] text-[#e3ece5]" : "text-[#9aa69d] hover:bg-white/[0.05] hover:text-white")}>
+                  <MessageSquare size={13} className="shrink-0 opacity-70"/>
+                  <span className="min-w-0 flex-1 truncate">{chat.title}</span>
+                </button>
+              )) : <p className="px-3 py-2 text-[10px] leading-relaxed text-[#6f7d73]">Suas conversas do Studio aparecerão aqui automaticamente.</p>}
+            </div>
           </div>
 
           <div className="mt-auto border-t border-white/[0.07] p-4">

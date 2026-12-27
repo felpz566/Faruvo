@@ -26,7 +26,7 @@ const jsonRpc = async (token: string, method: string, params: unknown, sessionId
     body: JSON.stringify({ token, sessionId, method, params }),
   });
   if (!response.ok) throw new Error(`O servidor MCP respondeu HTTP ${response.status}. Verifique a autenticação e tente novamente.`);
-  const nextSession = (payloadSessionId(response) || sessionId);
+  const nextSession = response.headers.get("X-Mcp-Session-Id") || sessionId;
   const type = response.headers.get("content-type") || "";
   const raw = await response.text();
   let payload: Record<string, unknown>;

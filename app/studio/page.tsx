@@ -401,10 +401,10 @@ export default function FaruvoStudioPage() {
                   <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#718077]">Comece por aqui</div>
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     {[
-                      ["Criar um sistema", "Monte um inventário com interface e lógica.", "PackagePlus"],
-                      ["Entender o projeto", "Analise a estrutura e explique como ela funciona.", "Network"],
-                      ["Depurar código", "Investigue um erro e proponha uma correção.", "Bug"],
-                      ["Criar uma interface", "Desenvolva uma HUD consistente para meu jogo.", "PanelsTopLeft"],
+                      ["Criar módulo Luau", "Crie um ModuleScript de inventário com tipagem e validação no servidor.", "PackagePlus"],
+                      ["Analisar scripts", "Inspecione a arquitetura do projeto Roblox e explique Scripts e ModuleScripts.", "Network"],
+                      ["Depurar RemoteEvents", "Investigue um bug de RemoteEvent e proponha uma correção segura no servidor.", "Bug"],
+                      ["Montar uma HUD", "Crie uma HUD com ScreenGui, componentes reutilizáveis e scripts Luau.", "PanelsTopLeft"],
                     ].map(([title, body]) => <button key={title} onClick={() => setPrompt(body)} className="group flex min-h-[86px] items-start gap-3 rounded-xl border border-white/[0.075] bg-[#171e19] p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#a5c5ad]/30 hover:bg-[#1b261e]">
                       <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.035] text-[#a8c8b0]"><Sparkles size={14}/></span>
                       <span className="min-w-0"><span className="block text-[12px] font-semibold text-[#dce6de] group-hover:text-white">{title}</span><span className="mt-1.5 block text-[11px] leading-[1.6] text-[#87958b]">{body}</span></span>

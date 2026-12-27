@@ -2667,3 +2667,24 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
   .welcome-block { margin-bottom: 30px; }
   .composer-wrap { margin-bottom: 14px; }
 }
+
+
+.model-readonly {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 240px;
+  border: 1px solid rgba(165,197,173,.16);
+  border-radius: 9px;
+  background: rgba(165,197,173,.055);
+  padding: 8px 10px;
+  color: #a9b9ad;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.model-readonly span:first-child { max-width: 130px; overflow: hidden; text-overflow: ellipsis; color: #d0ddd3; }
+.model-readonly span:last-child { color: #8fa397; }
+@media (max-width: 520px) {
+  .model-readonly { max-width: 172px; gap: 5px; padding: 7px 8px; font-size: 9px; }
+  .model-readonly span:first-child { max-width: 82px; }
+}

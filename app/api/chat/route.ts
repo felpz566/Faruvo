@@ -7,6 +7,7 @@ import type { ActivityEvent } from "@/types/activity";
 import { isValidApinexModel } from "@/lib/ai/apinex";
 import { isValidOpenRouterModel } from "@/lib/ai/openrouter-models";
 import { FAV_LUNAR_MODEL_ID, FAV_LUNAR_SYSTEM_PROMPT } from "@/lib/ai/fav-lunar";
+import { isFaruvoAdmin } from "@/lib/auth/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -468,8 +469,7 @@ export async function POST(request: NextRequest) {
 
   const mode = body.mode === "code" || body.mode === "training" ? body.mode : "chat";
 
-  const trainingAdmins = new Set(["felipe.anastacio1904@gmail.com","felipinho.anastacio13@gmail.com"]);
-  if (mode === "training" && !trainingAdmins.has(session.user.email?.trim().toLowerCase() || "")) {
+  if (mode === "training" && !isFaruvoAdmin(session.user.email)) {
     return Response.json({ error: "O AI Training é exclusivo para administradores autorizados." }, { status: 403 });
   }
 

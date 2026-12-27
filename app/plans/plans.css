@@ -253,3 +253,21 @@
 .plans-footnote{color:#7f8d82;font-size:9px}
 @media(max-width:850px){.plans-content{padding-top:48px}}
 @media(max-width:520px){.plans-content{width:calc(100% - 32px);padding-top:40px}.plans-heading{margin-bottom:28px}.plans-heading h1{font-size:32px;letter-spacing:-1.25px}.plan-card{padding:20px 17px 18px}}
+
+
+/* Four-tier comparison layout */
+.plans-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.plan-card { padding: 22px 18px 19px; }
+.plan-card-top { min-height: 122px; }
+.plan-price { font-size: clamp(23px, 2.2vw, 29px); }
+.plan-features { gap: 12px; }
+.plan-features li { font-size: 10px; }
+.plan-cta { margin-top: auto; }
+@media (max-width: 1050px) {
+  .plans-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-card-top { min-height: 100px; }
+}
+@media (max-width: 620px) {
+  .plans-grid { grid-template-columns: 1fr; max-width: 540px; margin: 0 auto; }
+  .plan-card-top { min-height: 0; }
+}

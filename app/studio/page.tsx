@@ -377,7 +377,15 @@ export default function FaruvoStudioPage() {
         <section className="relative flex min-h-0 min-w-0 flex-col bg-[#101511]">
           <div className="flex h-[52px] shrink-0 items-center border-b border-white/[0.065] px-5 md:px-7">
             <div className="flex items-center gap-2 text-[11px] text-[#718077]"><span>Workspace</span><ChevronRight size={12}/><span className="text-[#c4cec7]">AI Assistant</span></div>
-            <div className="ml-auto flex items-center gap-2"><Cpu size={13} className="text-[#829087]"/><select value={selectedModel} onChange={(event) => setSelectedModel(event.target.value)} disabled={modelsLoading || (availableModels.length === 0 && openRouterModels.length === 0) || busy} aria-label="Modelo de IA" className="max-w-[190px] rounded-lg border border-white/[0.09] bg-[#19211b] px-2.5 py-2 text-[10px] text-[#cbd5cd] outline-none focus:border-[#a5c5ad]/40 disabled:opacity-50"><option value="" disabled>{modelsLoading ? "Carregando modelos…" : "Selecione um modelo"}</option>{availableModels.length > 0 && <optgroup label="APInex · Gratuitos">{availableModels.map((model) => <option key={model} value={model}>{model}</option>)}</optgroup>}{openRouterModels.length > 0 && <optgroup label="OpenRouter · Gratuitos">{openRouterModels.map((model) => <option key={model} value={model}>{model}</option>)}</optgroup>}</select></div>
+            <div className="ml-auto flex items-center gap-2"><Cpu size={13} className="text-[#829087]"/>
+              {availableModels.length > 0 || openRouterModels.length > 0 ? (
+                <select value={selectedModel} onChange={(event) => setSelectedModel(event.target.value)} disabled={modelsLoading || busy} aria-label="Modelo de IA" className="max-w-[190px] rounded-lg border border-white/[0.09] bg-[#19211b] px-2.5 py-2 text-[10px] text-[#cbd5cd] outline-none focus:border-[#a5c5ad]/40 disabled:opacity-50">
+                  {availableModels.length > 0 && <optgroup label="APInex · Ativos">{availableModels.map((model) => <option key={model} value={model}>{model}</option>)}</optgroup>}
+                  {openRouterModels.length > 0 && <optgroup label="OpenRouter · Ativos">{openRouterModels.map((model) => <option key={model} value={model}>{model}</option>)}</optgroup>}
+                  <optgroup label="Em desenvolvimento"><option value="fav-lunar-4.0" disabled>Fav Lunar-4.0 · Aguardando deploy</option></optgroup>
+                </select>
+              ) : <span className="rounded-lg border border-white/[0.07] bg-white/[0.025] px-3 py-2 text-[10px] text-[#89968d]">{modelsLoading ? "Carregando catálogo…" : "Catálogo temporariamente indisponível"}</span>}
+            </div>
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -426,7 +434,7 @@ export default function FaruvoStudioPage() {
             )}
           </div>
 
-          {(error || modelsError) && <div className="mx-auto mb-2 w-[calc(100%-2rem)] max-w-[790px] rounded-xl border border-[#b96c62]/25 bg-[#b96c62]/[0.08] px-4 py-3 text-[11px] leading-relaxed text-[#e3aaa2]"><div className="flex items-start gap-2"><X size={14} className="mt-0.5 shrink-0"/>{error || modelsError}</div></div>}
+          {error && <div className="mx-auto mb-2 w-[calc(100%-2rem)] max-w-[790px] rounded-xl border border-[#b96c62]/25 bg-[#b96c62]/[0.08] px-4 py-3 text-[11px] leading-relaxed text-[#e3aaa2]"><div className="flex items-start gap-2"><X size={14} className="mt-0.5 shrink-0"/>{error}</div></div>}{modelsError && <div className="mx-auto mb-2 w-[calc(100%-2rem)] max-w-[790px] rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 py-3 text-[11px] leading-relaxed text-[#9aa79e]">O catálogo de modelos está temporariamente indisponível. Tente novamente mais tarde.</div>}
           <div className="shrink-0 border-t border-white/[0.055] bg-[#131a15]/90 px-4 pb-4 pt-4 md:px-7">
             <form onSubmit={submit} className="mx-auto max-w-[790px]">
               <div className="rounded-2xl border border-white/[0.11] bg-[#1a211c] p-2 shadow-[0_12px_42px_rgba(0,0,0,0.2)] transition focus-within:border-[#a5c5ad]/35 focus-within:shadow-[0_0_0_3px_rgba(165,197,173,0.06)]">
@@ -474,7 +482,7 @@ export default function FaruvoStudioPage() {
           <div className="space-y-4 px-5 py-5">
             <div className="rounded-xl border border-white/[0.08] bg-[#0e140f] px-3.5 py-3"><div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9aa79e]">Endpoint MCP</div><p className="mt-1.5 text-[10px] leading-relaxed text-[#829087]">Gerenciado pelo backend do Faruvo. O endereço não é exposto ao navegador.</p></div>
             <div><label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9aa79e]">Token de acesso</label><input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Token Bearer do Rustudio" className="w-full rounded-xl border border-white/[0.1] bg-[#0e140f] px-3.5 py-3 text-[11px] text-[#e0e9e2] outline-none transition placeholder:text-[#58665d] focus:border-[#a5c5ad]/45 focus:ring-2 focus:ring-[#a5c5ad]/[0.08]"/></div>
-            <div className="flex items-start gap-2 rounded-xl border border-[#a5c5ad]/10 bg-[#a5c5ad]/[0.045] px-3.5 py-3"><ShieldCheck size={14} className="mt-0.5 shrink-0 text-[#a5c5ad]"/><p className="text-[10px] leading-[1.65] text-[#9aa99f]">O token é mantido no estado desta página e enviado diretamente ao endpoint MCP pelo navegador. Não compartilhe esse segredo.</p></div>
+            <div className="flex items-start gap-2 rounded-xl border border-[#a5c5ad]/10 bg-[#a5c5ad]/[0.045] px-3.5 py-3"><ShieldCheck size={14} className="mt-0.5 shrink-0 text-[#a5c5ad]"/><p className="text-[10px] leading-[1.65] text-[#9aa99f]">O token é enviado ao backend autenticado do Faruvo para estabelecer a conexão. Ele não é exibido a visitantes deslogados nem retornado pelo servidor. Não compartilhe esse segredo.</p></div>
             {error && <p className="text-[10px] leading-relaxed text-[#e1a59d]">{error}</p>}
           </div>
           <div className="flex gap-2 border-t border-white/[0.07] bg-black/[0.08] px-5 py-4">

@@ -175,7 +175,7 @@ export default function Home() {
         : [];
       const rawMessages = localStorage.getItem(accountKey(accountEmail, "messages"));
       const parsedMessages = rawMessages ? JSON.parse(rawMessages) : [];
-      const routeMatch = window.location.pathname.match(/^\\/c\\/([^/]+)\\/?$/);
+      const routeMatch = window.location.pathname.match(/^\/c\/([^/]+)\/?$/);
       const routeChatId = routeMatch ? decodeURIComponent(routeMatch[1]) : "";
       if (validChats.length > 0) {
         setChatHistory(validChats);
@@ -258,7 +258,7 @@ export default function Home() {
   useEffect(() => {
     if (!accountEmail || loadedAccountEmail !== accountEmail) return;
     const handlePopState = () => {
-      const match = window.location.pathname.match(/^\\/c\\/([^/]+)\\/?$/);
+      const match = window.location.pathname.match(/^\/c\/([^/]+)\/?$/);
       const id = match ? decodeURIComponent(match[1]) : "";
       if (!id) {
         setMessages([]);

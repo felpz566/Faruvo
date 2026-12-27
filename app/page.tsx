@@ -992,8 +992,14 @@ export default function Home() {
                       {availableModels.length === 0 && openRouterModels.length === 0 && <option value="">{modelsLoading ? "Carregando catálogo…" : "Catálogo temporariamente indisponível"}</option>}
                     </select>
                   ) : (
-                    <div className="model-readonly" title="Entre na sua conta para trocar de modelo">
-                      <span>{modelsLoading ? "Consultando catálogo…" : availableModels.length > 0 || openRouterModels.length > 0 ? selectedModel : "Catálogo indisponível"}</span><LockKeyhole size={12} /><span>Entrar para trocar</span>
+                    <div className="model-readonly" title="Catálogo ativo em modo somente leitura">
+                      <select aria-label="Catálogo de modelos ativos" value={selectedModel} disabled>
+                        {availableModels.length > 0 && <optgroup label="APINex · Ativos">{availableModels.map((modelId) => <option key={modelId} value={modelId}>{modelId}</option>)}</optgroup>}
+                        {openRouterModels.length > 0 && <optgroup label="OpenRouter · Ativos">{openRouterModels.map((modelId) => <option key={modelId} value={modelId}>{modelId}</option>)}</optgroup>}
+                        {modelsLoading && <option value={selectedModel}>Consultando catálogo…</option>}
+                        {!modelsLoading && availableModels.length === 0 && openRouterModels.length === 0 && <option value={selectedModel}>Catálogo indisponível</option>}
+                      </select>
+                      <LockKeyhole size={12} /><span>Entre para trocar</span>
                     </div>
                   )}
                   {sessionStatus === "authenticated" && <ChevronDown size={13} aria-hidden="true" />}

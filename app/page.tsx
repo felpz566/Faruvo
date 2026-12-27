@@ -15,6 +15,8 @@ import {
   HardDrive,
   Megaphone,
   Code2,
+  Gamepad2,
+  LockKeyhole,
   CreditCard,
   FileText,
   GraduationCap,
@@ -50,15 +52,24 @@ import dynamic from "next/dynamic";
 
 import type { ActivityEvent } from "@/types/activity";
 import type { ChatMessage, ChatStreamEvent, ClarificationForm } from "@/types/chat";
+import { MODEL_CATALOG } from "@/lib/ai/model-catalog";
 
 const StudioWorkspace = dynamic(() => import("@/components/studio-workspace").then((module) => module.StudioWorkspace), { ssr: false });
 
-const starterIdeas = [
-  { emoji: "💡", label: "Explique um assunto de forma simples" },
-  { emoji: "⌨️", label: "Ajude-me com um código" },
-  { emoji: "🧩", label: "Crie ideias para um projeto" },
-  { emoji: "📄", label: "Resuma um texto" },
-];
+const starterIdeas = {
+  chat: [
+    { emoji: "💡", label: "Explique um assunto de forma simples" },
+    { emoji: "🧩", label: "Ajude a planejar um projeto" },
+    { emoji: "📄", label: "Resuma um texto" },
+    { emoji: "🔎", label: "Pesquise e compare informações" },
+  ],
+  code: [
+    { emoji: "🐛", label: "Revise este código e encontre possíveis bugs" },
+    { emoji: "⚙️", label: "Crie uma API REST em TypeScript" },
+    { emoji: "🖥️", label: "Monte uma interface React responsiva" },
+    { emoji: "🎮", label: "Crie um sistema de inventário em Roblox Luau" },
+  ],
+};
 
 type FaruvoPersonality = { id: string; name: string; instructions: string };
 type FaruvoSettings = {
@@ -112,7 +123,7 @@ export default function Home() {
   const [searchMode, setSearchMode] = useState<"auto" | "off" | "search" | "deep">("auto");
   const [availableModels, setAvailableModels] = useState<string[]>([]);
   const [openRouterModels, setOpenRouterModels] = useState<string[]>([]);
-  const [selectedModel, setSelectedModel] = useState("free/deepseek-v4.1-flash");
+  const [selectedModel, setSelectedModel] = useState<string>(MODEL_CATALOG.defaultModel);
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -138,7 +149,6 @@ export default function Home() {
 
 
   useEffect(() => {
-    if (sessionStatus !== "authenticated" || !accountEmail) return;
     let active = true;
     setModelsLoading(true);
     fetch("/api/models", { cache: "no-store" })
@@ -151,15 +161,15 @@ export default function Home() {
         if (!active) return;
         setAvailableModels(apinex);
         setOpenRouterModels(openrouter);
-        setSelectedModel((current) => current === "fav-lunar-4.0" || apinex.includes(current) || openrouter.includes(current)
+        setSelectedModel((current) => apinex.includes(current) || openrouter.includes(current)
           ? current
-          : apinex[0] || openrouter[0] || "fav-lunar-4.0");
+          : (apinex.includes(MODEL_CATALOG.defaultModel) || openrouter.includes(MODEL_CATALOG.defaultModel) ? MODEL_CATALOG.defaultModel : apinex[0] || openrouter[0] || ""));
         setModelsError("");
       })
       .catch((error) => { if (active) setModelsError(error instanceof Error ? error.message : "Falha ao carregar os catálogos de modelos."); })
       .finally(() => { if (active) setModelsLoading(false); });
     return () => { active = false; };
-  }, [sessionStatus, accountEmail]);
+  }, []);
 
   useEffect(() => {
     if (sessionStatus !== "authenticated" || !accountEmail) return;
@@ -627,8 +637,7 @@ export default function Home() {
         <nav className="main-nav" aria-label="Navegação principal">
           <button className={"nav-link" + (mode === "chat" ? " active" : "")} type="button" onClick={() => { setMode("chat"); startNewChat(); }}><MessageSquare size={17} /> Chat</button>
           <button className={"nav-link" + (mode === "code" ? " active" : "")} type="button" onClick={() => { setMode("code"); startNewChat(); }}><Code2 size={17} /> Code</button>
-          <a className="nav-link" href="/studio"><Code2 size={17} /> Game Studio</a>
-          <a className="nav-link" href="#"><FileText size={17} /> Arquivos</a>
+          <a className="nav-link" href="/studio"><Gamepad2 size={17} /> Game Studio</a>
           <a className="nav-link" href="/plans"><CreditCard size={17} /> Planos</a>
           <a className="nav-link" href="/training"><GraduationCap size={17} /> AI Training</a>
         </nav>
@@ -873,7 +882,7 @@ export default function Home() {
       <section className="chat-area">
         <header className="topbar">
           <button className="icon-button menu-toggle" aria-label="Abrir menu" onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setSidebarOpen(true); else setSidebarCollapsed((value) => !value); }}><Menu size={20} /></button>
-          <button className="model-button">{mode === "code" ? "Faruvo Code" : "Faruvo"} <ChevronDown size={15} /></button>
+          <div className="model-button" aria-label={mode === "code" ? "Faruvo Code" : "Faruvo"}>{mode === "code" ? "Faruvo Code" : "Faruvo"}</div>
           {mode === "code" && <button className="files-tab-button studio-open-button" type="button" onClick={() => setStudioOpen(true)}><Code2 size={15} /> Studio</button>}
           {collectGeneratedFiles(messages).length > 0 && <button className="files-tab-button" type="button" onClick={() => setFilesPanelOpen(true)}><FileText size={15} /> Arquivos <span>{collectGeneratedFiles(messages).length}</span></button>}
         </header>
@@ -884,7 +893,7 @@ export default function Home() {
               <h1>{mode === "code" ? "O que vamos construir?" : "Em que posso ajudar?"}</h1>
               <p>{mode === "code" ? "Programação, arquitetura, interfaces e protótipos interativos." : "Escolha uma ideia para começar ou escreva sua própria mensagem."}</p>
               <div className="starter-ideas" aria-label="Sugestões para começar">
-                {starterIdeas.map((idea) => (
+                {starterIdeas[mode].map((idea) => (
                   <button key={idea.label} type="button" onClick={() => { setPrompt(idea.label); void sendMessageText(idea.label); }}>
                     <span className="starter-emoji" aria-hidden="true">{idea.emoji}</span>
                     <span>{idea.label}</span>
@@ -966,23 +975,29 @@ export default function Home() {
                   </button>
                 </div>
                 <div className="composer-model-picker">
-                  <select
-                    aria-label="Modelo de IA"
-                    title={modelsError || "Selecionar modelo de IA"}
-                    value={selectedModel}
-                    onChange={(event) => setSelectedModel(event.target.value)}
-                    disabled={modelsLoading || (availableModels.length === 0 && openRouterModels.length === 0) || running}
-                  >
-                    <optgroup label="Faruvo · Modelo próprio"><option value="fav-lunar-4.0">Fav Lunar-4.0</option></optgroup>
-                    {availableModels.length > 0 && <optgroup label="APInex · Modelos gratuitos">
-                      {availableModels.map((modelId) => <option key={modelId} value={modelId}>{modelId}</option>)}
-                    </optgroup>}
-                    {openRouterModels.length > 0 && <optgroup label="OpenRouter · Modelos gratuitos">
-                      {openRouterModels.map((modelId) => <option key={modelId} value={modelId}>{modelId}</option>)}
-                    </optgroup>}
-                    {availableModels.length === 0 && openRouterModels.length === 0 && <option value="auto">{modelsLoading ? "Carregando modelos..." : modelsError || "Catálogos indisponíveis"}</option>}
-                  </select>
-                  <ChevronDown size={13} aria-hidden="true" />
+                  {sessionStatus === "authenticated" ? (
+                    <select
+                      aria-label="Modelo de IA"
+                      title={modelsError || "Selecionar modelo de IA"}
+                      value={selectedModel}
+                      onChange={(event) => setSelectedModel(event.target.value)}
+                      disabled={modelsLoading || (availableModels.length === 0 && openRouterModels.length === 0) || running}
+                    >
+                      {availableModels.length > 0 && <optgroup label={MODEL_CATALOG.providers.apinex.label + " · Modelos ativos"}>
+                        {availableModels.map((modelId) => <option key={modelId} value={modelId}>{modelId}</option>)}
+                      </optgroup>}
+                      {openRouterModels.length > 0 && <optgroup label={MODEL_CATALOG.providers.openrouter.label + " · Modelos ativos"}>
+                        {openRouterModels.map((modelId) => <option key={modelId} value={modelId}>{modelId}</option>)}
+                      </optgroup>}
+                      <optgroup label="Em desenvolvimento"><option value={MODEL_CATALOG.upcoming.id} disabled>{MODEL_CATALOG.upcoming.name} · {MODEL_CATALOG.upcoming.status}</option></optgroup>
+                      {availableModels.length === 0 && openRouterModels.length === 0 && <option value="">{modelsLoading ? "Carregando catálogo…" : "Catálogo temporariamente indisponível"}</option>}
+                    </select>
+                  ) : (
+                    <div className="model-readonly" title="Entre na sua conta para trocar de modelo">
+                      <span>{selectedModel || "Modelos ativos"}</span><LockKeyhole size={12} /><span>Entrar para trocar</span>
+                    </div>
+                  )}
+                  {sessionStatus === "authenticated" && <ChevronDown size={13} aria-hidden="true" />}
                 </div>
                 {running ? (
                   <button className="send-button stop-button" type="button" onClick={stopGeneration} aria-label="Parar geração">

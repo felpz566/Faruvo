@@ -56,6 +56,7 @@ export default function FaruvoStudioPage() {
   const [error, setError] = useState("");
   const [showSettings, setShowSettings] = useState(false);
   const [availableModels, setAvailableModels] = useState<string[]>([]);
+  const [openRouterModels, setOpenRouterModels] = useState<string[]>([]);
   const [selectedModel, setSelectedModel] = useState("free/deepseek-v4.1-flash");
   const [modelsLoading, setModelsLoading] = useState(true);
   const [modelsError, setModelsError] = useState("");
@@ -64,15 +65,20 @@ export default function FaruvoStudioPage() {
     let active = true;
     fetch("/api/models", { cache: "no-store" })
       .then(async (response) => {
-        const payload = await response.json() as { models?: string[]; error?: string };
-        if (!response.ok) throw new Error(payload.error || "Não foi possível carregar os modelos APINex.");
-        if (!Array.isArray(payload.models) || payload.models.length === 0) throw new Error("O catálogo APINex não retornou modelos.");
+        const payload = await response.json() as { apinexModels?: string[]; openrouterModels?: string[]; error?: string };
+        if (!response.ok) throw new Error(payload.error || "Não foi possível carregar os catálogos de modelos.");
+        const apinex = Array.isArray(payload.apinexModels) ? payload.apinexModels : [];
+        const openrouter = Array.isArray(payload.openrouterModels) ? payload.openrouterModels : [];
+        if (apinex.length === 0 && openrouter.length === 0) throw new Error("APInex e OpenRouter não retornaram modelos disponíveis.");
         if (!active) return;
-        setAvailableModels(payload.models);
-        setSelectedModel((current) => payload.models!.includes(current) ? current : payload.models!.find((model) => model.startsWith("free/")) || payload.models![0]);
+        setAvailableModels(apinex);
+        setOpenRouterModels(openrouter);
+        setSelectedModel((current) => apinex.includes(current) || openrouter.includes(current)
+          ? current
+          : apinex[0] || openrouter[0] || "");
         setModelsError("");
       })
-      .catch((caught) => { if (active) setModelsError(caught instanceof Error ? caught.message : "Falha ao carregar modelos APINex."); })
+      .catch((caught) => { if (active) setModelsError(caught instanceof Error ? caught.message : "Falha ao carregar os catálogos de modelos."); })
       .finally(() => { if (active) setModelsLoading(false); });
     return () => { active = false; };
   }, []);
@@ -122,7 +128,7 @@ export default function FaruvoStudioPage() {
     const text = prompt.trim();
     if (!text || busy) return;
     if (!connected) { setError("Conecte ao MCP do Rustudio antes de enviar tarefas."); return; }
-    if (!selectedModel) { setError("Selecione um modelo APINex."); return; }
+    if (!selectedModel) { setError("Selecione um modelo disponível."); return; }
 
     setPrompt("");
     setError("");
@@ -280,7 +286,7 @@ export default function FaruvoStudioPage() {
         <section className="relative flex min-h-0 min-w-0 flex-col bg-[#101511]">
           <div className="flex h-[52px] shrink-0 items-center border-b border-white/[0.065] px-5 md:px-7">
             <div className="flex items-center gap-2 text-[11px] text-[#718077]"><span>Workspace</span><ChevronRight size={12}/><span className="text-[#c4cec7]">AI Assistant</span></div>
-            <div className="ml-auto flex items-center gap-2"><Cpu size={13} className="text-[#829087]"/><select value={selectedModel} onChange={(event) => setSelectedModel(event.target.value)} disabled={modelsLoading || availableModels.length === 0 || busy} aria-label="Modelo APINex" className="max-w-[190px] rounded-lg border border-white/[0.09] bg-[#19211b] px-2.5 py-2 text-[10px] text-[#cbd5cd] outline-none focus:border-[#a5c5ad]/40 disabled:opacity-50"><option value="" disabled>{modelsLoading ? "Carregando modelos…" : "Selecione um modelo"}</option>{availableModels.map((model) => <option key={model} value={model}>{model}</option>)}</select></div>
+            <div className="ml-auto flex items-center gap-2"><Cpu size={13} className="text-[#829087]"/><select value={selectedModel} onChange={(event) => setSelectedModel(event.target.value)} disabled={modelsLoading || (availableModels.length === 0 && openRouterModels.length === 0) || busy} aria-label="Modelo de IA" className="max-w-[190px] rounded-lg border border-white/[0.09] bg-[#19211b] px-2.5 py-2 text-[10px] text-[#cbd5cd] outline-none focus:border-[#a5c5ad]/40 disabled:opacity-50"><option value="" disabled>{modelsLoading ? "Carregando modelos…" : "Selecione um modelo"}</option>{availableModels.length > 0 && <optgroup label="APInex · Gratuitos">{availableModels.map((model) => <option key={model} value={model}>{model}</option>)}</optgroup>}{openRouterModels.length > 0 && <optgroup label="OpenRouter · Gratuitos">{openRouterModels.map((model) => <option key={model} value={model}>{model}</option>)}</optgroup>}</select></div>
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -335,7 +341,7 @@ export default function FaruvoStudioPage() {
               <div className="rounded-2xl border border-white/[0.11] bg-[#1a211c] p-2 shadow-[0_12px_42px_rgba(0,0,0,0.2)] transition focus-within:border-[#a5c5ad]/35 focus-within:shadow-[0_0_0_3px_rgba(165,197,173,0.06)]">
                 <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} placeholder={connected ? "Descreva o que você quer fazer no Roblox Studio…" : "Conecte o Rustudio para enviar uma tarefa…"} disabled={!connected || busy} rows={2} className="max-h-40 min-h-[58px] w-full resize-y bg-transparent px-3 py-2 text-[13px] leading-6 text-[#edf3ee] outline-none placeholder:text-[#65736a] disabled:opacity-45"/>
                 <div className="flex items-center justify-between gap-3 px-1 pb-0.5">
-                  <div className="flex min-w-0 items-center gap-2 pl-2 text-[10px] text-[#77857b]"><Sparkles size={12} className="shrink-0 text-[#9fbea7]"/><span className="truncate">APINex · {selectedModel || "Carregando modelo"} · ferramentas MCP</span></div>
+                  <div className="flex min-w-0 items-center gap-2 pl-2 text-[10px] text-[#77857b]"><Sparkles size={12} className="shrink-0 text-[#9fbea7]"/><span className="truncate">{selectedModel.endsWith(":free") ? "OpenRouter" : "APINex"} · {selectedModel || "Carregando modelo"} · ferramentas MCP</span></div>
                   <button type="submit" disabled={!connected || busy || !prompt.trim() || !selectedModel || modelsLoading} className="flex h-9 shrink-0 items-center gap-2 rounded-xl bg-[#c5ddca] px-4 text-[11px] font-semibold text-[#18231b] transition hover:bg-[#d7eadb] disabled:cursor-not-allowed disabled:opacity-30">{busy ? <LoaderCircle size={14} className="animate-spin"/> : <Send size={13}/>} Enviar</button>
                 </div>
               </div>

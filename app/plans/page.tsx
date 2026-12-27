@@ -4,44 +4,65 @@ import "./plans.css";
 
 const plans = [
   {
+    id: "free",
+    name: "Free",
+    price: "R$ 0",
+    period: "gratuito",
+    description: "Para conhecer o Faruvo e usar o chat no dia a dia.",
+    features: [
+      "50 mensagens por dia",
+      "APINex e OpenRouter · modelos gratuitos",
+      "Studio e MCP: não incluídos",
+      "Até 3 arquivos por mensagem · 3 MB no total",
+      "Fila padrão · sem prioridade",
+    ],
+    cta: "Começar grátis",
+  },
+  {
     id: "go",
     name: "Go",
     price: "R$ 29,90",
-    description: "Para aproveitar o Faruvo no dia a dia.",
+    period: "/ mês",
+    description: "Para conversar e criar com mais frequência.",
     features: [
-      "Mais mensagens para conversar",
-      "Acesso ao chat padrão do Faruvo",
-      "Respostas personalizadas",
-      "Mais espaço para desenvolver ideias",
-      "Recursos essenciais da plataforma",
+      "300 mensagens por dia",
+      "APINex e OpenRouter · modelos gratuitos",
+      "Studio: acesso básico · MCP não incluído",
+      "Até 8 arquivos por mensagem · 15 MB no total",
+      "Fila padrão",
     ],
+    cta: "Conhecer o Go",
   },
   {
     id: "plus",
     name: "Plus",
     price: "R$ 59,90",
-    description: "Para quem usa o Faruvo com frequência e cria projetos.",
+    period: "/ mês",
+    description: "Para desenvolvimento, projetos e fluxos de trabalho.",
     featured: true,
     features: [
-      "Tudo do plano Go",
-      "Um limite de mensagens maior",
-      "Acesso ao Faruvo Code",
-      "Mais espaço para tarefas longas",
-      "Recursos avançados de criação",
+      "1.000 mensagens por dia",
+      "APINex e OpenRouter · modelos gratuitos",
+      "Studio + conexão MCP",
+      "Até 16 arquivos por mensagem · 30 MB no total",
+      "Prioridade de processamento nível 1",
     ],
+    cta: "Escolher o Plus",
   },
   {
     id: "ultra",
     name: "Ultra",
     price: "R$ 119,90",
-    description: "Para quem precisa de mais capacidade no trabalho.",
+    period: "/ mês",
+    description: "Para uso intenso e projetos que exigem mais capacidade.",
     features: [
-      "Tudo do plano Plus",
-      "O maior limite de mensagens",
-      "Prioridade de processamento",
-      "Acesso antecipado a novidades",
-      "Experiência completa do Faruvo Code",
+      "3.000 mensagens por dia",
+      "APINex e OpenRouter · modelos gratuitos",
+      "Studio + conexão MCP",
+      "Até 24 arquivos por mensagem · 50 MB no total",
+      "Prioridade máxima de processamento",
     ],
+    cta: "Explorar o Ultra",
   },
 ];
 
@@ -49,65 +70,42 @@ export default function PlansPage() {
   return (
     <main className="plans-page">
       <header className="plans-topbar">
-        <Link href="/" className="plans-back">
-          <ArrowLeft size={16} />
-          <span>Voltar</span>
-        </Link>
+        <Link href="/" className="plans-back"><ArrowLeft size={16} /><span>Voltar</span></Link>
         <span className="plans-breadcrumb">Faruvo <span>/</span> Planos</span>
       </header>
-
       <section className="plans-content">
         <div className="plans-heading">
           <span className="plans-eyebrow">PLANOS E PREÇOS</span>
           <h1>Encontre o plano certo para você.</h1>
-          <p>Mais espaço para pensar, conversar e tirar suas ideias do papel.</p>
+          <p>Limites e recursos transparentes para cada etapa dos seus projetos.</p>
         </div>
-
         <div className="plans-grid">
           {plans.map((plan) => (
-            <article
-              className={"plan-card" + (plan.featured ? " plan-card-featured" : "")}
-              key={plan.id}
-            >
+            <article className={"plan-card" + (plan.featured ? " plan-card-featured" : "")} key={plan.id}>
               <div className="plan-card-top">
                 <div className="plan-name-row">
                   <h2>{plan.name}</h2>
-                  {plan.featured && <span className="plan-note">Mais recursos</span>}
+                  {plan.featured && <span className="plan-note">Mais escolhido</span>}
                 </div>
                 <p className="plan-description">{plan.description}</p>
               </div>
-
               <div className="plan-price-row">
                 <span className="plan-price">{plan.price}</span>
-                <span className="plan-period">/ mês</span>
+                <span className="plan-period">{plan.period}</span>
               </div>
-
               <div className="plan-divider" />
-
-              <p className="plan-includes">O que está incluído</p>
+              <p className="plan-includes">Limites e recursos propostos</p>
               <ul className="plan-features">
-                {plan.features.map((feature) => (
-                  <li key={feature}>
-                    <Check size={15} aria-hidden="true" />
-                    <span>{feature}</span>
-                  </li>
-                ))}
+                {plan.features.map((feature) => <li key={feature}><Check size={15} aria-hidden="true" /><span>{feature}</span></li>)}
               </ul>
-
-              <Link
-                className={"plan-cta" + (plan.featured ? " primary" : "")}
-                href="/#chat"
-              >
-                Conhecer o Faruvo
-              </Link>
+              <Link className={"plan-cta" + (plan.featured ? " primary" : "")} href="/#chat">{plan.cta}</Link>
             </article>
           ))}
         </div>
-
         <p className="plans-footnote">
-          Os valores e benefícios exibidos representam a estrutura proposta dos planos.
-          A contratação e os limites de uso serão ativados quando o sistema de assinaturas
-          estiver conectado.
+          Importante: preços, cotas diárias, limites de arquivos e benefícios são uma estrutura proposta.
+          Eles ainda não são aplicados nem cobrados. A contratação e o controle efetivo dos limites só serão
+          ativados quando o sistema de pagamentos e assinaturas estiver integrado.
         </p>
       </section>
     </main>

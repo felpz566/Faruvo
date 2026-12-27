@@ -16,7 +16,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const jsonRpc = async (token: string, method: string, params: unknown, sessionId?: string) => {
-  const notification = method.startsWith("notifications/");
   const response = await fetch("/api/studio-mcp", {
     method: "POST",
     headers: {
@@ -469,7 +468,7 @@ export default function FaruvoStudioPage() {
             <div className="mb-3 mt-7 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#78867d]">Atividade recente</div>
             <div className="flex items-start gap-2.5 rounded-xl border border-white/[0.065] bg-[#19211b] p-3"><span className={"mt-1 h-1.5 w-1.5 shrink-0 rounded-full " + (busy ? "animate-pulse bg-[#b6d2bd]" : connected ? "bg-[#8ec99b]" : "bg-[#718077]")}/><div className="min-w-0"><div className="text-[10px] font-medium text-[#c0cbc3]">{activity}</div><div className="mt-1 text-[9px] leading-relaxed text-[#77857b]">Estado da sessão atual</div></div></div>
           </div>
-          <div className="border-t border-white/[0.065] px-4 py-3 text-[9px] text-[#718077]"><div className="flex items-center gap-2"><ShieldCheck size={12} className="text-[#9fbea7]"/> Token mantido apenas nesta página.</div></div>
+          <div className="border-t border-white/[0.065] px-4 py-3 text-[9px] text-[#718077]"><div className="flex items-center gap-2"><ShieldCheck size={12} className="text-[#9fbea7]"/> Token enviado somente durante a conexão autenticada.</div></div>
         </aside>
       </div>
 
@@ -480,14 +479,14 @@ export default function FaruvoStudioPage() {
             <button onClick={() => setShowSettings(false)} className="grid h-8 w-8 place-items-center rounded-lg text-[#87958b] transition hover:bg-white/[0.07] hover:text-white" aria-label="Fechar"><X size={16}/></button>
           </div>
           <div className="space-y-4 px-5 py-5">
-            <div className="rounded-xl border border-white/[0.08] bg-[#0e140f] px-3.5 py-3"><div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9aa79e]">Endpoint MCP</div><p className="mt-1.5 text-[10px] leading-relaxed text-[#829087]">Gerenciado pelo backend do Faruvo. O endereço não é exposto ao navegador.</p></div>
-            <div><label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9aa79e]">Token de acesso</label><input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Token Bearer do Rustudio" className="w-full rounded-xl border border-white/[0.1] bg-[#0e140f] px-3.5 py-3 text-[11px] text-[#e0e9e2] outline-none transition placeholder:text-[#58665d] focus:border-[#a5c5ad]/45 focus:ring-2 focus:ring-[#a5c5ad]/[0.08]"/></div>
+            <div className="rounded-xl border border-white/[0.08] bg-[#0e140f] px-3.5 py-3"><div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9aa79e]">Endpoint MCP</div><p className="mt-1.5 text-[10px] leading-relaxed text-[#829087]">Definido no backend pela variável RUSTUDIO_MCP_URL. O endereço não é enviado ao navegador.</p></div>
+            <div><label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9aa79e]">Token de acesso</label><input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Token Bearer (se não estiver configurado no servidor)" className="w-full rounded-xl border border-white/[0.1] bg-[#0e140f] px-3.5 py-3 text-[11px] text-[#e0e9e2] outline-none transition placeholder:text-[#58665d] focus:border-[#a5c5ad]/45 focus:ring-2 focus:ring-[#a5c5ad]/[0.08]"/></div>
             <div className="flex items-start gap-2 rounded-xl border border-[#a5c5ad]/10 bg-[#a5c5ad]/[0.045] px-3.5 py-3"><ShieldCheck size={14} className="mt-0.5 shrink-0 text-[#a5c5ad]"/><p className="text-[10px] leading-[1.65] text-[#9aa99f]">O token é enviado ao backend autenticado do Faruvo para estabelecer a conexão. Ele não é exibido a visitantes deslogados nem retornado pelo servidor. Não compartilhe esse segredo.</p></div>
             {error && <p className="text-[10px] leading-relaxed text-[#e1a59d]">{error}</p>}
           </div>
           <div className="flex gap-2 border-t border-white/[0.07] bg-black/[0.08] px-5 py-4">
             <button onClick={() => setShowSettings(false)} className="flex-1 rounded-xl border border-white/[0.1] py-2.5 text-[11px] font-medium text-[#aab6ad] transition hover:bg-white/[0.045]">Cancelar</button>
-            <button onClick={async () => { setShowSettings(false); if (!connected) await connect(); }} disabled={connecting || !token.trim()} className="flex-1 rounded-xl bg-[#c5ddca] py-2.5 text-[11px] font-semibold text-[#18231b] transition hover:bg-[#d7eadb] disabled:cursor-not-allowed disabled:opacity-40">{connecting ? "Conectando…" : connected ? "Salvar" : "Conectar ao Rustudio"}</button>
+            <button onClick={async () => { setShowSettings(false); if (!connected) await connect(); }} disabled={connecting} className="flex-1 rounded-xl bg-[#c5ddca] py-2.5 text-[11px] font-semibold text-[#18231b] transition hover:bg-[#d7eadb] disabled:cursor-not-allowed disabled:opacity-40">{connecting ? "Conectando…" : connected ? "Salvar" : "Conectar ao Rustudio"}</button>
           </div>
         </div>
       </div>}

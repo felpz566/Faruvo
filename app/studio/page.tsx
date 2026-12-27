@@ -31,7 +31,7 @@ const jsonRpc = async (token: string, method: string, params: unknown, sessionId
   const raw = await response.text();
   let payload: Record<string, unknown>;
   if (type.includes("text/event-stream") || raw.startsWith("event:") || raw.startsWith("data:")) {
-    const data = raw.split("\\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).filter(Boolean);
+    const data = raw.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).filter(Boolean);
     payload = data.length ? JSON.parse(data[data.length - 1]) : {};
   } else payload = raw ? JSON.parse(raw) : {};
   if (payload.error) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { useSession } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { ArrowLeft, CheckCircle2, ChevronRight, Code2, Cpu, FolderTree, LoaderCircle, MessageSquare, Menu, Plus, Plug, Send, Settings2, ShieldCheck, Sparkles, Unplug, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { CodeResult } from "@/components/code-result";
@@ -15,21 +15,18 @@ type StreamToolCall = { id: string; type: "function"; function: { name: string; 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const jsonRpc = async (url: string, token: string, method: string, params: unknown, sessionId?: string) => {
+const jsonRpc = async (token: string, method: string, params: unknown, sessionId?: string) => {
   const notification = method.startsWith("notifications/");
-  const response = await fetch(url, {
+  const response = await fetch("/api/studio-mcp", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "Accept": "application/json, text/event-stream",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(sessionId ? { "Mcp-Session-Id": sessionId } : {}),
-      "MCP-Protocol-Version": "2025-03-26",
     },
-    body: JSON.stringify({ jsonrpc: "2.0", ...(notification ? {} : { id: crypto.randomUUID() }), method, params }),
+    body: JSON.stringify({ token, sessionId, method, params }),
   });
-  if (!response.ok) throw new Error(`MCP respondeu HTTP ${response.status}. Verifique a URL, autenticação e CORS.`);
-  const nextSession = response.headers.get("Mcp-Session-Id") || sessionId;
+  if (!response.ok) throw new Error(`O servidor MCP respondeu HTTP ${response.status}. Verifique a autenticação e tente novamente.`);
+  const nextSession = (payloadSessionId(response) || sessionId);
   const type = response.headers.get("content-type") || "";
   const raw = await response.text();
   let payload: Record<string, unknown>;
@@ -47,7 +44,6 @@ const jsonRpc = async (url: string, token: string, method: string, params: unkno
 export default function FaruvoStudioPage() {
   const { data: session, status: sessionStatus } = useSession();
   const accountEmail = session?.user?.email?.toLowerCase() || "";
-  const [url, setUrl] = useState("https://web.rustudio.org/__mcp/d689ef85416e2ef8");
   const [token, setToken] = useState("");
   const [sessionId, setSessionId] = useState<string>();
   const [tools, setTools] = useState<McpTool[]>([]);
@@ -66,7 +62,7 @@ export default function FaruvoStudioPage() {
   const [availableModels, setAvailableModels] = useState<string[]>([]);
   const [openRouterModels, setOpenRouterModels] = useState<string[]>([]);
   const [selectedModel, setSelectedModel] = useState("free/deepseek-v4.1-flash");
-  const [modelsLoading, setModelsLoading] = useState(true);
+  const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState("");
 
   useEffect(() => {
@@ -138,7 +134,9 @@ export default function FaruvoStudioPage() {
   }
 
   useEffect(() => {
+    if (sessionStatus !== "authenticated" || !accountEmail) return;
     let active = true;
+    setModelsLoading(true);
     fetch("/api/models", { cache: "no-store" })
       .then(async (response) => {
         const payload = await response.json() as { apinexModels?: string[]; openrouterModels?: string[]; error?: string };
@@ -157,7 +155,7 @@ export default function FaruvoStudioPage() {
       .catch((caught) => { if (active) setModelsError(caught instanceof Error ? caught.message : "Falha ao carregar os catálogos de modelos."); })
       .finally(() => { if (active) setModelsLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [sessionStatus, accountEmail]);
 
   const toolSpecs = useMemo(() => tools.map((tool) => ({
     type: "function",
@@ -171,17 +169,15 @@ export default function FaruvoStudioPage() {
   async function connect() {
     setConnecting(true); setError(""); setActivity("Iniciando sessão MCP…");
     try {
-      const cleanUrl = url.trim();
-      if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) throw new Error("Informe uma URL HTTP ou HTTPS do servidor MCP.");
-      const init = await jsonRpc(cleanUrl, token.trim(), "initialize", {
+      const init = await jsonRpc(token.trim(), "initialize", {
         protocolVersion: "2025-03-26",
         capabilities: {},
         clientInfo: { name: "Faruvo Studio", version: "0.1.0" },
       });
       const sid = init.sessionId;
       setSessionId(sid);
-      await jsonRpc(cleanUrl, token.trim(), "notifications/initialized", {}, sid);
-      const listed = await jsonRpc(cleanUrl, token.trim(), "tools/list", {}, sid);
+      await jsonRpc(token.trim(), "notifications/initialized", {}, sid);
+      const listed = await jsonRpc(token.trim(), "tools/list", {}, sid);
       const resultData = listed.result;
       const available = isRecord(resultData) && Array.isArray(resultData.tools) ? resultData.tools as McpTool[] : [];
       setTools(available);
@@ -195,7 +191,7 @@ export default function FaruvoStudioPage() {
   }
 
   async function invokeTool(name: string, args: unknown) {
-    const result = await jsonRpc(url.trim(), token.trim(), "tools/call", { name, arguments: args }, sessionId);
+    const result = await jsonRpc(token.trim(), "tools/call", { name, arguments: args }, sessionId);
     return result.result;
   }
 
@@ -311,6 +307,9 @@ export default function FaruvoStudioPage() {
     setConnected(false); setSessionId(undefined); setTools([]);
     setActivity("Desconectado");
   }
+
+  if (sessionStatus === "loading") return <main className="grid min-h-[100dvh] place-items-center bg-[#101311] text-[#aab8ad]"><p className="text-sm">Verificando sua sessão…</p></main>;
+  if (sessionStatus !== "authenticated" || !accountEmail) return <main className="grid min-h-[100dvh] place-items-center bg-[#101311] px-5 text-[#e8eee9]"><section className="w-full max-w-md rounded-2xl border border-white/[0.09] bg-[#171e19] p-7 text-center shadow-2xl"><div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl border border-[#a5c5ad]/20 bg-[#a5c5ad]/10 text-[#b8d7c0]"><ShieldCheck size={22}/></div><h1 className="mt-5 text-xl font-semibold">Faruvo Studio protegido</h1><p className="mt-2 text-sm leading-6 text-[#9aa79e]">Entre na sua conta para acessar o workspace, conectar o Rustudio e consultar as ferramentas MCP.</p><button type="button" onClick={() => void signIn("google")} className="mt-6 w-full rounded-xl bg-[#c5ddca] px-4 py-3 text-sm font-semibold text-[#18231b] transition hover:bg-[#d7eadb]">Entrar com Google</button><Link href="/" className="mt-4 inline-block text-xs text-[#9aa79e] hover:text-white">Voltar ao Faruvo</Link></section></main>;
 
   return (
     <main className="flex h-[100dvh] min-h-[600px] flex-col overflow-hidden bg-[#101311] text-[#e8eee9] selection:bg-[#a7c9b0]/25">
@@ -451,7 +450,7 @@ export default function FaruvoStudioPage() {
                 <div className={"grid h-9 w-9 shrink-0 place-items-center rounded-xl " + (connected ? "bg-[#8ec99b]/10 text-[#a9d6b2]" : "bg-white/[0.055] text-[#89968d]")}>{connected ? <CheckCircle2 size={17}/> : <Plug size={17}/>}</div>
                 <div className="min-w-0"><div className="text-[12px] font-semibold text-[#dce6de]">Rustudio Web</div><div className="mt-1 text-[10px] text-[#829087]">{connected ? "Sessão estabelecida" : "Aguardando autenticação"}</div></div>
               </div>
-              <div className="mt-4 border-t border-white/[0.07] pt-3"><div className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#718077]">Endpoint configurado</div><div className="mt-1.5 break-all font-mono text-[10px] leading-[1.65] text-[#a1ada4]">{url || "Nenhum endpoint definido"}</div></div>
+              <div className="mt-4 border-t border-white/[0.07] pt-3"><div className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#718077]">Conexão MCP</div><div className="mt-1.5 text-[10px] leading-[1.65] text-[#a1ada4]">Endpoint gerenciado com segurança pelo servidor Faruvo.</div></div>
               <button onClick={() => setShowSettings(true)} className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.025] py-2.5 text-[10px] font-semibold text-[#c3cec5] transition hover:border-[#a5c5ad]/30 hover:bg-[#a5c5ad]/[0.06]"><Settings2 size={13}/> Configurar conexão</button>
               {connected && <button onClick={disconnect} className="mt-1.5 flex w-full items-center justify-center gap-2 rounded-lg py-2 text-[10px] text-[#849188] transition hover:bg-[#b96c62]/[0.08] hover:text-[#e1a59d]"><Unplug size={13}/> Desconectar</button>}
             </div>
@@ -473,14 +472,14 @@ export default function FaruvoStudioPage() {
             <button onClick={() => setShowSettings(false)} className="grid h-8 w-8 place-items-center rounded-lg text-[#87958b] transition hover:bg-white/[0.07] hover:text-white" aria-label="Fechar"><X size={16}/></button>
           </div>
           <div className="space-y-4 px-5 py-5">
-            <div><label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9aa79e]">Endpoint MCP</label><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://servidor/mcp" className="w-full rounded-xl border border-white/[0.1] bg-[#0e140f] px-3.5 py-3 font-mono text-[11px] text-[#e0e9e2] outline-none transition placeholder:text-[#58665d] focus:border-[#a5c5ad]/45 focus:ring-2 focus:ring-[#a5c5ad]/[0.08]"/></div>
+            <div className="rounded-xl border border-white/[0.08] bg-[#0e140f] px-3.5 py-3"><div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9aa79e]">Endpoint MCP</div><p className="mt-1.5 text-[10px] leading-relaxed text-[#829087]">Gerenciado pelo backend do Faruvo. O endereço não é exposto ao navegador.</p></div>
             <div><label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9aa79e]">Token de acesso</label><input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Token Bearer do Rustudio" className="w-full rounded-xl border border-white/[0.1] bg-[#0e140f] px-3.5 py-3 text-[11px] text-[#e0e9e2] outline-none transition placeholder:text-[#58665d] focus:border-[#a5c5ad]/45 focus:ring-2 focus:ring-[#a5c5ad]/[0.08]"/></div>
             <div className="flex items-start gap-2 rounded-xl border border-[#a5c5ad]/10 bg-[#a5c5ad]/[0.045] px-3.5 py-3"><ShieldCheck size={14} className="mt-0.5 shrink-0 text-[#a5c5ad]"/><p className="text-[10px] leading-[1.65] text-[#9aa99f]">O token é mantido no estado desta página e enviado diretamente ao endpoint MCP pelo navegador. Não compartilhe esse segredo.</p></div>
             {error && <p className="text-[10px] leading-relaxed text-[#e1a59d]">{error}</p>}
           </div>
           <div className="flex gap-2 border-t border-white/[0.07] bg-black/[0.08] px-5 py-4">
             <button onClick={() => setShowSettings(false)} className="flex-1 rounded-xl border border-white/[0.1] py-2.5 text-[11px] font-medium text-[#aab6ad] transition hover:bg-white/[0.045]">Cancelar</button>
-            <button onClick={async () => { setShowSettings(false); if (!connected) await connect(); }} disabled={connecting || !url.trim()} className="flex-1 rounded-xl bg-[#c5ddca] py-2.5 text-[11px] font-semibold text-[#18231b] transition hover:bg-[#d7eadb] disabled:cursor-not-allowed disabled:opacity-40">{connecting ? "Conectando…" : connected ? "Salvar" : "Conectar ao Rustudio"}</button>
+            <button onClick={async () => { setShowSettings(false); if (!connected) await connect(); }} disabled={connecting || !token.trim()} className="flex-1 rounded-xl bg-[#c5ddca] py-2.5 text-[11px] font-semibold text-[#18231b] transition hover:bg-[#d7eadb] disabled:cursor-not-allowed disabled:opacity-40">{connecting ? "Conectando…" : connected ? "Salvar" : "Conectar ao Rustudio"}</button>
           </div>
         </div>
       </div>}

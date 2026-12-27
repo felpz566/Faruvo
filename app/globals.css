@@ -2688,3 +2688,19 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
   .model-readonly { max-width: 172px; gap: 5px; padding: 7px 8px; font-size: 9px; }
   .model-readonly span:first-child { max-width: 82px; }
 }
+
+.model-readonly select {
+  width: 190px;
+  min-width: 0;
+  appearance: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #d0ddd3;
+  font: inherit;
+  font-size: 10px;
+  opacity: 1;
+}
+.model-readonly select:disabled { cursor: default; color: #d0ddd3; opacity: 1; }
+.model-readonly select option, .model-readonly select optgroup { background: #18211b; color: #d0ddd3; }
+@media (max-width: 520px) { .model-readonly select { width: 100px; font-size: 9px; } }

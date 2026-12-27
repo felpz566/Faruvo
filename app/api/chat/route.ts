@@ -439,12 +439,12 @@ export async function POST(request: NextRequest) {
   let provider: "openrouter" | "apinex" | "favlunar" = isFavLunar ? "favlunar" : "openrouter";
   if (selectedModel && !isFavLunar) {
     try {
-      if (await isValidOpenRouterModel(selectedModel)) {
+      if (selectedModel.endsWith(":free")) {
+        if (!(await isValidOpenRouterModel(selectedModel))) return Response.json({ error: "O modelo selecionado não está disponível no catálogo OpenRouter." }, { status: 400 });
         provider = "openrouter";
-      } else if (await isValidApinexModel(selectedModel)) {
-        provider = "apinex";
       } else {
-        return Response.json({ error: "O modelo selecionado não está disponível nos catálogos APInex ou OpenRouter." }, { status: 400 });
+        if (!(await isValidApinexModel(selectedModel))) return Response.json({ error: "O modelo selecionado não está disponível no catálogo APInex." }, { status: 400 });
+        provider = "apinex";
       }
     } catch (error) {
       return Response.json({ error: error instanceof Error ? error.message : "Não foi possível validar o modelo selecionado." }, { status: 502 });

@@ -6,6 +6,7 @@ import { ArrowLeft, CheckCircle2, ChevronRight, Code2, Cpu, FolderTree, LoaderCi
 import Link from "next/link";
 import { CodeResult } from "@/components/code-result";
 import { MarkdownContent } from "@/components/markdown-content";
+import { MODEL_CATALOG } from "@/lib/ai/model-catalog";
 
 type McpTool = { name: string; description?: string; inputSchema?: Record<string, unknown> };
 type ChatItem = { role: "user" | "assistant"; content: string };
@@ -60,7 +61,7 @@ export default function FaruvoStudioPage() {
   const [showSettings, setShowSettings] = useState(false);
   const [availableModels, setAvailableModels] = useState<string[]>([]);
   const [openRouterModels, setOpenRouterModels] = useState<string[]>([]);
-  const [selectedModel, setSelectedModel] = useState("free/deepseek-v4.1-flash");
+  const [selectedModel, setSelectedModel] = useState<string>(MODEL_CATALOG.defaultModel);
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState("");
 
@@ -379,9 +380,9 @@ export default function FaruvoStudioPage() {
             <div className="ml-auto flex items-center gap-2"><Cpu size={13} className="text-[#829087]"/>
               {availableModels.length > 0 || openRouterModels.length > 0 ? (
                 <select value={selectedModel} onChange={(event) => setSelectedModel(event.target.value)} disabled={modelsLoading || busy} aria-label="Modelo de IA" className="max-w-[190px] rounded-lg border border-white/[0.09] bg-[#19211b] px-2.5 py-2 text-[10px] text-[#cbd5cd] outline-none focus:border-[#a5c5ad]/40 disabled:opacity-50">
-                  {availableModels.length > 0 && <optgroup label="APInex · Ativos">{availableModels.map((model) => <option key={model} value={model}>{model}</option>)}</optgroup>}
-                  {openRouterModels.length > 0 && <optgroup label="OpenRouter · Ativos">{openRouterModels.map((model) => <option key={model} value={model}>{model}</option>)}</optgroup>}
-                  <optgroup label="Em desenvolvimento"><option value="fav-lunar-4.0" disabled>Fav Lunar-4.0 · Aguardando deploy</option></optgroup>
+                  {availableModels.length > 0 && <optgroup label={MODEL_CATALOG.providers.apinex.label + " · Ativos"}>{availableModels.map((model) => <option key={model} value={model}>{model}</option>)}</optgroup>}
+                  {openRouterModels.length > 0 && <optgroup label={MODEL_CATALOG.providers.openrouter.label + " · Ativos"}>{openRouterModels.map((model) => <option key={model} value={model}>{model}</option>)}</optgroup>}
+                  <optgroup label="Em desenvolvimento"><option value={MODEL_CATALOG.upcoming.id} disabled>{MODEL_CATALOG.upcoming.name} · {MODEL_CATALOG.upcoming.status}</option></optgroup>
                 </select>
               ) : <span className="rounded-lg border border-white/[0.07] bg-white/[0.025] px-3 py-2 text-[10px] text-[#89968d]">{modelsLoading ? "Carregando catálogo…" : "Catálogo temporariamente indisponível"}</span>}
             </div>

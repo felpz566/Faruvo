@@ -1,28 +1,12 @@
 import { FAV_LUNAR_MODEL_ID } from "@/lib/ai/fav-lunar";
+import { APINEX_FREE_MODELS, MODEL_CATALOG } from "@/lib/ai/model-catalog";
 
 const APINEX_BASE_URL = "https://api.apinex.bond/v1";
 // Allowlist only models confirmed as eligible for the daily free allowance and compatible with Chat Completions.
 // Keep this list conservative: subscription-only free/* entries and the Decisions-only model are excluded.
-const DAILY_FREE_MODELS = new Set([
-  "free/glm-5.3-flashx",
-  "free/hy4-flash",
-  "free/gemini-4-hydrogen",
-  "free/mimo-v2.6-pro",
-  "free/qwen-3.8-max",
-  "free/kimi-k3",
-  "free/deepseek-v4.1-flash",
-  "free/gemini-3.8-flash",
-  "free/glm-5.3-flash",
-  "free/deepseek-v4-pro-0813",
-  "free/deepseek-v4-flash-0731",
-  "free/muse-spark-1.3",
-  "free/hy4",
-  "free/glm-5.3",
-  "free/minimax-m3.1-flash",
-  "free/gpt-6-luna",
-]);
+const DAILY_FREE_MODELS = new Set<string>(APINEX_FREE_MODELS);
 
-export const DEFAULT_APINEX_FREE_MODEL = "free/deepseek-v4.1-flash";
+export const DEFAULT_APINEX_FREE_MODEL = MODEL_CATALOG.defaultModel;
 
 let cachedModels: string[] = [];
 let cachedAt = 0;

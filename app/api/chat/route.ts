@@ -5,6 +5,7 @@ import { generateClarificationForm, streamOpenRouterCompletion, toModelMessages 
 import type { ChatMessage } from "@/types/chat";
 import type { ActivityEvent } from "@/types/activity";
 import { isValidApinexModel } from "@/lib/ai/apinex";
+import { isValidOpenRouterModel } from "@/lib/ai/openrouter-models";
 import { FAV_LUNAR_MODEL_ID, FAV_LUNAR_SYSTEM_PROMPT } from "@/lib/ai/fav-lunar";
 
 export const runtime = "nodejs";
@@ -435,17 +436,23 @@ export async function POST(request: NextRequest) {
 
   const selectedModel = typeof body.selectedModel === "string" && body.selectedModel !== "auto" ? body.selectedModel : null;
   const isFavLunar = selectedModel === FAV_LUNAR_MODEL_ID;
-  const provider = isFavLunar ? "favlunar" : selectedModel ? "apinex" : "openrouter";
+  let provider: "openrouter" | "apinex" | "favlunar" = isFavLunar ? "favlunar" : "openrouter";
+  if (selectedModel && !isFavLunar) {
+    try {
+      if (await isValidOpenRouterModel(selectedModel)) {
+        provider = "openrouter";
+      } else if (await isValidApinexModel(selectedModel)) {
+        provider = "apinex";
+      } else {
+        return Response.json({ error: "O modelo selecionado não está disponível nos catálogos APInex ou OpenRouter." }, { status: 400 });
+      }
+    } catch (error) {
+      return Response.json({ error: error instanceof Error ? error.message : "Não foi possível validar o modelo selecionado." }, { status: 502 });
+    }
+  }
   const token = provider === "favlunar" ? (process.env.FAV_LUNAR_API_KEY || "") : provider === "apinex" ? (process.env.APINEX_API_KEY || "") : (process.env.OPEN_ROUTER_TOKEN || "");
   if (provider === "favlunar" && !process.env.FAV_LUNAR_API_URL) return Response.json({ error: "O servidor próprio do Fav Lunar ainda não está configurado. Defina FAV_LUNAR_API_URL." }, { status: 503 });
   if (!token && provider !== "favlunar") return Response.json({ error: provider === "apinex" ? "O secret APINEX_API_KEY não está configurado no ambiente do servidor." : "O secret OPEN_ROUTER_TOKEN não está configurado no ambiente do servidor." }, { status: 503 });
-  if (selectedModel && !isFavLunar) {
-    try {
-      if (!(await isValidApinexModel(selectedModel))) return Response.json({ error: "O modelo selecionado não está disponível no catálogo APInex." }, { status: 400 });
-    } catch (error) {
-      return Response.json({ error: error instanceof Error ? error.message : "Não foi possível validar o modelo APInex." }, { status: 502 });
-    }
-  }
 
   if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > MAX_MESSAGES) {
     return Response.json({ error: "A conversa precisa conter entre 1 e 40 mensagens." }, { status: 400 });

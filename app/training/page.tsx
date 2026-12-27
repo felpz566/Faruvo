@@ -8,6 +8,7 @@ import { MarkdownContent } from "@/components/markdown-content";
 import { EvaluationCard } from "@/components/evaluation-card";
 import { TrainingPreview } from "@/components/training-preview";
 import { FAV_LUNAR_MODEL_ID } from "@/lib/ai/fav-lunar";
+import { isFaruvoAdmin } from "@/lib/auth/admin";
 
 type DatasetEntry = {
   id: string;
@@ -107,7 +108,8 @@ function readFileAsDataUrl(file: File): Promise<string> {
 
 export default function TrainingPage() {
   const { data: session, status: sessionStatus } = useSession();
-  const datasetKey = session?.user?.email ? `faruvo:training-dataset:v1:${encodeURIComponent(session.user.email.toLowerCase())}` : "";
+  const isAdmin = isFaruvoAdmin(session?.user?.email);
+  const datasetKey = isAdmin && session?.user?.email ? `faruvo:training-dataset:v1:${encodeURIComponent(session.user.email.toLowerCase())}` : "";
   const [entries, setEntries] = useState<DatasetEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadedDatasetKey, setLoadedDatasetKey] = useState("");
@@ -124,7 +126,7 @@ export default function TrainingPage() {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (sessionStatus !== "authenticated" || !datasetKey) return;
+    if (sessionStatus !== "authenticated" || !isAdmin || !datasetKey) return;
     try {
       const parsed = JSON.parse(localStorage.getItem(datasetKey) || "[]");
       if (Array.isArray(parsed)) setEntries(parsed.map((item) => ({
@@ -138,17 +140,17 @@ export default function TrainingPage() {
       setLoaded(true);
       setLoadedDatasetKey(datasetKey);
     }
-  }, [datasetKey, sessionStatus]);
+  }, [datasetKey, sessionStatus, isAdmin]);
 
   useEffect(() => {
-    if (sessionStatus === "authenticated" && datasetKey && loaded && loadedDatasetKey === datasetKey) {
+    if (sessionStatus === "authenticated" && isAdmin && datasetKey && loaded && loadedDatasetKey === datasetKey) {
       try {
         localStorage.setItem(datasetKey, JSON.stringify(entries));
       } catch {
         setFeedback("Não foi possível salvar o Dataset. Verifique o espaço disponível neste navegador.");
       }
     }
-  }, [entries, loaded, loadedDatasetKey, datasetKey, sessionStatus]);
+  }, [entries, loaded, loadedDatasetKey, datasetKey, sessionStatus, isAdmin]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -175,7 +177,7 @@ export default function TrainingPage() {
 
   async function sendMessage(event?: FormEvent, overrideText?: string, correctionOriginal?: string) {
     event?.preventDefault();
-    if (sessionStatus !== "authenticated" || !session?.user?.email) return;
+    if (sessionStatus !== "authenticated" || !isAdmin || !session?.user?.email) return;
     const text = (overrideText ?? input).trim();
     if ((!text && selectedFiles.length === 0) || running) return;
 
@@ -369,7 +371,9 @@ export default function TrainingPage() {
   }
 
   if (sessionStatus === "loading") return <main className="training-page"><section className="training-panel" style={{ maxWidth: 520, margin: "12vh auto", textAlign: "center" }}><p>Verificando sua sessão…</p></section></main>;
-  if (sessionStatus !== "authenticated" || !session?.user?.email) return <main className="training-page"><section className="training-panel" style={{ maxWidth: 520, margin: "12vh auto", textAlign: "center", padding: 32 }}><GraduationCap size={28} /><h1 style={{ marginTop: 16 }}>Área AI Training protegida</h1><p style={{ marginTop: 10 }}>Entre na sua conta para acessar o treinamento, o Dataset e as conversas de avaliação. Seus dados ficam separados por conta.</p><button type="button" className="dataset-new-chat" style={{ margin: "22px auto 0" }} onClick={() => void signIn("google")}>Entrar com Google</button><Link href="/" style={{ display: "inline-block", marginTop: 16 }}>Voltar ao Faruvo</Link></section></main>;
+  if (sessionStatus !== "authenticated" || !session?.user?.email) return <main className="training-page"><section className="training-panel" style={{ maxWidth: 520, margin: "12vh auto", textAlign: "center", padding: 32 }}><GraduationCap size={28} /><h1 style={{ marginTop: 16 }}>AI Training — acesso restrito</h1><p style={{ marginTop: 10 }}>Esta área é exclusiva para administradores do Faruvo. Entre com uma das contas autorizadas para continuar.</p><button type="button" className="dataset-new-chat" style={{ margin: "22px auto 0" }} onClick={() => void signIn("google")}>Entrar com Google</button><Link href="/" style={{ display: "inline-block", marginTop: 16 }}>Voltar ao Faruvo</Link></section></main>;
+  if (!isAdmin) return <main className="training-page"><section className="training-panel" style={{ maxWidth: 520, margin: "12vh auto", textAlign: "center", padding: 32 }}><GraduationCap size={28} /><h1 style={{ marginTop: 16 }}>Acesso exclusivo para administradores</h1><p style={{ marginTop: 10 }}>A conta conectada não possui permissão para acessar o AI Training. Use uma das contas administrativas autorizadas do Faruvo.</p><Link href="/" className="dataset-new-chat" style={{ display: "inline-flex", margin: "22px auto 0", textDecoration: "none" }}>Voltar ao Faruvo</Link></section></main>;
+
 
   return (
     <main className="training-page">

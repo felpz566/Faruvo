@@ -28,8 +28,6 @@ type TrainingMessage = {
   attachments?: Array<{ id: string; name: string; mimeType: string; size: number; dataUrl: string }>;
 };
 
-const DATASET_KEY = "faruvo:training-dataset:v1";
-
 
 function isSupportedFile(file: File) {
   const name = file.name.toLowerCase();

@@ -994,7 +994,7 @@ export default function Home() {
                     </select>
                   ) : (
                     <div className="model-readonly" title="Entre na sua conta para trocar de modelo">
-                      <span>{selectedModel || "Modelos ativos"}</span><LockKeyhole size={12} /><span>Entrar para trocar</span>
+                      <span>{modelsLoading ? "Consultando catálogo…" : availableModels.length > 0 || openRouterModels.length > 0 ? selectedModel : "Catálogo indisponível"}</span><LockKeyhole size={12} /><span>Entrar para trocar</span>
                     </div>
                   )}
                   {sessionStatus === "authenticated" && <ChevronDown size={13} aria-hidden="true" />}

@@ -16,7 +16,6 @@ import {
   Megaphone,
   Code2,
   Gamepad2,
-  LockKeyhole,
   CreditCard,
   FileText,
   GraduationCap,
